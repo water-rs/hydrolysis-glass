@@ -26,10 +26,11 @@ jobs:
         with:
           fetch-depth: 0
       - uses: dtolnay/rust-toolchain@stable
-      - name: Install Linux dependencies
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y libfontconfig1-dev libva-dev libpipewire-0.3-dev libegl-dev libgbm-dev libwayland-dev libxkbcommon-dev libvulkan-dev
+      - name: Setup Linux native dependencies
+        uses: water-rs/.github/.github/actions/setup-linux-deps@main
+        with:
+          profile: headless
+          runtime-fonts: "false"
       # `publish = false` in release-plz.toml until `cherenkov-record` and the
       # framework crates are released and Trusted Publishing is configured: cut
       # the changelog, tag, and GitHub release without OIDC token minting.
@@ -49,10 +50,11 @@ jobs:
         with:
           fetch-depth: 0
       - uses: dtolnay/rust-toolchain@stable
-      - name: Install Linux dependencies
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y libfontconfig1-dev libva-dev libpipewire-0.3-dev libegl-dev libgbm-dev libwayland-dev libxkbcommon-dev libvulkan-dev
+      - name: Setup Linux native dependencies
+        uses: water-rs/.github/.github/actions/setup-linux-deps@main
+        with:
+          profile: headless
+          runtime-fonts: "false"
       - uses: MarcoIeni/release-plz-action@v0.5
         id: release-plz
         with:
