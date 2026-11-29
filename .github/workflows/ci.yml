@@ -44,16 +44,12 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
         with:
           components: clippy, rustfmt
-      - name: Install Linux dependencies
+      - name: Setup Linux native dependencies
         if: runner.os == 'Linux'
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y libfontconfig1-dev libva-dev libpipewire-0.3-dev libegl-dev libgbm-dev libwayland-dev libxkbcommon-dev libvulkan-dev mesa-vulkan-drivers
-          # Mesa 26.0.8 on Ubuntu 26.04 (libllvm21) already caps lp_native_vector_width to 256
-          # but still passes +avx512* to LLVM, exposing ymm16-ymm31 on AVX-512 hosts where
-          # LLVM 21 miscompiles RAST_EDGE_TEST 4x4 diagonal stamps. `avx` clears only AVX-512
-          # while preserving AVX2, FMA, F16C, and 256-bit vectors (`u_cpu_detect.c`).
-          echo "GALLIUM_OVERRIDE_CPU_CAPS=avx" >> "$GITHUB_ENV"
+        uses: water-rs/.github/.github/actions/setup-linux-deps@main
+        with:
+          profile: headless
+          gpu: "true"
       - name: Install DirectX Shader Compiler
         if: runner.os == 'Windows'
         uses: tracel-ai/github-actions/install-dxc@295f2fdbae5271f4f8ad56d634e4ff6a95daafc8
@@ -150,10 +146,12 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
         with:
           toolchain: ${{ steps.msrv.outputs.version }}
-      - name: Install Linux dependencies
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y libfontconfig1-dev libva-dev libpipewire-0.3-dev libegl-dev libgbm-dev libwayland-dev libxkbcommon-dev libvulkan-dev mesa-vulkan-drivers
+      - name: Setup Linux native dependencies
+        uses: water-rs/.github/.github/actions/setup-linux-deps@main
+        with:
+          profile: headless
+          gpu: "true"
+          runtime-fonts: "false"
       - uses: Swatinem/rust-cache@v2
       # Proof in the log that the floor is what compiled, so a later change to
       # the pin or the action cannot quietly make this a second stable run.
