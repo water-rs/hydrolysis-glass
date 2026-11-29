@@ -51,7 +51,7 @@ use hydrolysis_style::theme::{MenuPickerLook, PickerSpec};
 #[cfg(waterui_feature = "navigation")]
 use hydrolysis_style::theme::{NavigationBarLook, NavigationSpec, TabsLook, TabsSpec};
 #[cfg(waterui_feature = "picker")]
-use hydrolysis_style::theme::{RadioGroupLook, SegmentedLook, SegmentedSpec};
+use hydrolysis_style::theme::{RadioGroupLook, SegmentedLook, SegmentedSpec, WheelPickerLook};
 #[cfg(waterui_feature = "slider")]
 use hydrolysis_style::theme::{SliderLook, SliderSpec};
 #[cfg(waterui_feature = "stepper")]
@@ -292,6 +292,7 @@ impl Style for Glass {
                     .tertiary_container(resolved(p.surface_variant))
                     .selection_container(resolved(palette::alpha(p.accent, 0.3)))
                     .selection_foreground(resolved(p.foreground))
+                    .unemphasized_selection(resolved(palette::alpha(p.state_layer, 0.10)))
                     .error(resolved(p.error))
                     .error_foreground(resolved(p.error_foreground))
                     .scrim(resolved(p.scrim)),
@@ -363,6 +364,11 @@ impl WidgetTheme for Glass {
         looks::segmented_picker(self, spec, env)
     }
 
+    #[cfg(waterui_feature = "picker")]
+    fn wheel_picker(&self, spec: &PickerSpec, env: &Environment) -> WheelPickerLook {
+        looks::wheel_picker(self, spec, env)
+    }
+
     #[cfg(waterui_feature = "slider")]
     fn slider(&self, spec: &SliderSpec, env: &Environment) -> SliderLook {
         looks::slider(self, spec, env)
@@ -411,8 +417,8 @@ impl WidgetTheme for Glass {
     }
 
     #[cfg(waterui_feature = "list")]
-    fn list(&self, _spec: &ListSpec, _env: &Environment) -> ListLook {
-        looks::list(self)
+    fn list(&self, spec: &ListSpec, _env: &Environment) -> ListLook {
+        looks::list(self, *spec)
     }
 
     #[cfg(waterui_feature = "table")]
@@ -1487,6 +1493,270 @@ mod tests {
         for g in [Glass::light(), Glass::dark()] {
             let env = environment(&g);
             assert_slots(&env, active_expected);
+        }
+    }
+
+    #[cfg(waterui_feature = "toggle")]
+    #[test]
+    fn checkbox_look_supplies_mixed_control_matching_box_geometry() {
+        use waterui_controls::toggle::ToggleStyle;
+
+        let g = Glass::light();
+        let env = environment(&g);
+        let spec = ToggleSpec::new(
+            ToggleStyle::Checkbox,
+            ControlSize::Small,
+            LayoutDirection::LeftToRight,
+            SpecTint::default(),
+        );
+        let look = g.checkbox(&spec, &env);
+        let mixed = look
+            .mixed_control()
+            .expect("glass checkbox must provide a mixed control");
+        assert_eq!(mixed.size(), look.control().size());
+        assert!((mixed.get_label_spacing() - look.control().get_label_spacing()).abs() < 1e-6);
+
+        let frame = Rect::new(0.0, 0.0, 16.0, 16.0);
+        let parts = mixed.realize_below(&Inputs::at_rest(frame, InteractionState::empty(), &false));
+        assert_eq!(parts.len(), 1);
+    }
+
+    #[cfg(waterui_feature = "picker")]
+    #[test]
+    fn wheel_picker_look_scales_with_control_size_and_uses_glass_drum_chrome() {
+        use hydrolysis_style::theme::Corners;
+
+        let sizes = [
+            ControlSize::ExtraSmall,
+            ControlSize::Small,
+            ControlSize::Medium,
+            ControlSize::Large,
+            ControlSize::ExtraLarge,
+        ];
+        let frame = Rect::new(0.0, 0.0, 180.0, 160.0);
+        for g in [Glass::light(), Glass::dark()] {
+            let env = environment(&g);
+            let looks: Vec<_> = sizes
+                .iter()
+                .map(|&size| {
+                    g.wheel_picker(
+                        &PickerSpec::new(size, LayoutDirection::LeftToRight, SpecTint::default()),
+                        &env,
+                    )
+                })
+                .collect();
+
+            for look in &looks {
+                assert_eq!(look.layout().visible_rows, 5);
+                let Fill::Backdrop(drum_backdrop) = look.drum().surface().fill() else {
+                    panic!("wheel picker drum must use backdrop glass fill");
+                };
+                assert_eq!(drum_backdrop.shader(), materials::GLASS_SHADER);
+                assert!(look.drum().surface().get_content_effect().is_some());
+
+                let Fill::Paint(band_fill) = look.selection_band().surface().fill() else {
+                    panic!("wheel picker selection band must use translucent paint fill");
+                };
+                let cherenkov_record::Paint::Solid(band_color) =
+                    band_fill.target(&Inputs::at_rest(frame, InteractionState::empty(), &()))
+                else {
+                    panic!("expected solid selection band fill");
+                };
+                assert!(
+                    band_color.components[3] > 0.05 && band_color.components[3] < 0.4,
+                    "expected subtle translucent selection band, got alpha {}",
+                    band_color.components[3]
+                );
+            }
+
+            let drum_radius_of = |look: &WheelPickerLook| {
+                let Corners::Radii(radii) = look
+                    .drum()
+                    .surface()
+                    .shape()
+                    .corners()
+                    .target(&Inputs::at_rest(frame, InteractionState::empty(), &()))
+                else {
+                    panic!("expected concrete corner radii on wheel drum");
+                };
+                radii.top_left
+            };
+
+            let font_of = |look: &WheelPickerLook| {
+                look.get_selected_label()
+                    .get_font()
+                    .expect("selected font")
+                    .target(&Inputs::at_rest(frame, InteractionState::empty(), &()))
+                    .resolve(&env)
+                    .snapshot()
+            };
+
+            for pair in looks.windows(2) {
+                assert!(pair[0].layout().row_height < pair[1].layout().row_height);
+                assert!(pair[0].layout().min_width < pair[1].layout().min_width);
+                assert!(drum_radius_of(&pair[0]) < drum_radius_of(&pair[1]));
+                let font_a = font_of(&pair[0]);
+                let font_b = font_of(&pair[1]);
+                assert!(font_a.size() < font_b.size());
+                assert_eq!(font_a.weight(), FontWeight::Medium);
+            }
+        }
+    }
+
+    #[cfg(waterui_feature = "list")]
+    #[test]
+    fn list_look_differentiates_presentation_styles() {
+        use hydrolysis_style::theme::ListSeparatorMode;
+        use waterui_controls::list::ListStyle;
+
+        let g = Glass::light();
+        let env = environment(&g);
+        let look_for = |style| {
+            g.list(
+                &ListSpec::new(LayoutDirection::LeftToRight).with_style(style),
+                &env,
+            )
+        };
+
+        let automatic = look_for(ListStyle::Automatic);
+        let plain = look_for(ListStyle::Plain);
+        let inset = look_for(ListStyle::Inset);
+        let grouped = look_for(ListStyle::Grouped);
+        let inset_grouped = look_for(ListStyle::InsetGrouped);
+        let sidebar = look_for(ListStyle::Sidebar);
+
+        assert_eq!(automatic.metrics(), plain.metrics());
+        assert_eq!(automatic.get_style_metrics(), plain.get_style_metrics());
+
+        let plain_style = plain.get_style_metrics().expect("plain style metrics");
+        let inset_style = inset.get_style_metrics().expect("inset style metrics");
+        let grouped_style = grouped.get_style_metrics().expect("grouped style metrics");
+        let inset_grouped_style = inset_grouped
+            .get_style_metrics()
+            .expect("inset-grouped style metrics");
+        let sidebar_style = sidebar.get_style_metrics().expect("sidebar style metrics");
+
+        assert_eq!(plain_style.separators, ListSeparatorMode::All);
+        assert_eq!(inset_style.separators, ListSeparatorMode::WithinSection);
+        assert!((inset_style.outer_horizontal_inset - 16.0).abs() < 1e-6);
+        assert_eq!(grouped_style.separators, ListSeparatorMode::WithinSection);
+        assert!(grouped.has_backdrop() && grouped.has_section_card());
+        assert!((inset_grouped_style.outer_horizontal_inset - 16.0).abs() < 1e-6);
+        assert!((inset_grouped_style.corner_radius - 16.0).abs() < 1e-6);
+        assert!(inset_grouped.has_backdrop() && inset_grouped.has_section_card());
+
+        assert_eq!(sidebar_style.separators, ListSeparatorMode::None);
+        assert_eq!(sidebar_style.default_min_row_height, Some(36.0));
+        assert!(sidebar.has_backdrop() && sidebar.has_selected_row());
+        assert!(!sidebar.has_section_card());
+        assert!((sidebar.metrics().one_line_row_height - 36.0).abs() < 1e-6);
+        assert!(sidebar.metrics().horizontal_inset < plain.metrics().horizontal_inset);
+
+        let frame = Rect::new(0.0, 0.0, 280.0, 120.0);
+        let sidebar_backdrop = layered_recorder(|r| {
+            sidebar.record_backdrop(r, frame);
+        });
+        assert_eq!(
+            sidebar_backdrop.runs.len(),
+            1,
+            "sidebar list backdrop must record a backdrop-refracting glass material run"
+        );
+        assert_eq!(
+            sidebar_backdrop.runs[0].material.shader(),
+            materials::GLASS_SHADER
+        );
+
+        let grouped_card = layered_recorder(|r| {
+            grouped.record_section_card(r, frame);
+        });
+        let inset_grouped_card = layered_recorder(|r| {
+            inset_grouped.record_section_card(r, frame);
+        });
+        assert_ne!(
+            grouped_card.below.into_picture().display_list().len(),
+            inset_grouped_card.below.into_picture().display_list().len()
+        );
+    }
+
+    #[cfg(waterui_feature = "stepper")]
+    #[test]
+    fn stepper_look_scales_monotonically_with_control_size() {
+        let g = Glass::light();
+        let env = environment(&g);
+        let sizes = [
+            ControlSize::ExtraSmall,
+            ControlSize::Small,
+            ControlSize::Medium,
+            ControlSize::Large,
+            ControlSize::ExtraLarge,
+        ];
+        let looks: Vec<_> = sizes
+            .iter()
+            .map(|&size| {
+                g.stepper(
+                    &StepperSpec::new(LayoutDirection::LeftToRight, SpecTint::default())
+                        .with_size(size),
+                    &env,
+                )
+            })
+            .collect();
+        for pair in looks.windows(2) {
+            assert!(pair[0].button().width < pair[1].button().width);
+            assert!(pair[0].button().height < pair[1].button().height);
+            assert!(pair[0].get_label_spacing() <= pair[1].get_label_spacing());
+        }
+    }
+
+    #[cfg(any(
+        waterui_feature = "text-field",
+        waterui_feature = "secure-field",
+        waterui_feature = "date-picker",
+        waterui_feature = "color-picker"
+    ))]
+    #[test]
+    fn text_field_look_scales_monotonically_with_control_size() {
+        let g = Glass::light();
+        let env = environment(&g);
+        let sizes = [
+            ControlSize::ExtraSmall,
+            ControlSize::Small,
+            ControlSize::Medium,
+            ControlSize::Large,
+            ControlSize::ExtraLarge,
+        ];
+        let looks: Vec<_> = sizes
+            .iter()
+            .map(|&size| {
+                g.text_field(
+                    &TextFieldSpec::new(LayoutDirection::LeftToRight, SpecTint::default())
+                        .with_size(size),
+                    &env,
+                )
+            })
+            .collect();
+        let frame = Rect::new(0.0, 0.0, 240.0, 48.0);
+        for pair in looks.windows(2) {
+            assert!(pair[0].metrics().min_width < pair[1].metrics().min_width);
+            assert!(pair[0].metrics().min_height < pair[1].metrics().min_height);
+            assert!(pair[0].metrics().label_height < pair[1].metrics().label_height);
+            assert!(pair[0].floating_label().get_top() < pair[1].floating_label().get_top());
+            let font_a = pair[0]
+                .get_value()
+                .expect("value label")
+                .get_font()
+                .expect("value font")
+                .target(&Inputs::at_rest(frame, InteractionState::empty(), &()))
+                .resolve(&env)
+                .snapshot();
+            let font_b = pair[1]
+                .get_value()
+                .expect("value label")
+                .get_font()
+                .expect("value font")
+                .target(&Inputs::at_rest(frame, InteractionState::empty(), &()))
+                .resolve(&env)
+                .snapshot();
+            assert!(font_a.size() < font_b.size());
         }
     }
 }

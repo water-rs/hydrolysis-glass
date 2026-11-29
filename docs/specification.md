@@ -1384,6 +1384,14 @@ with a `Body` (`17.0` pt, §8.0) label at the trailing edge.
 - **Check mark.** Stroked with round caps and joins at width `2.0` pt
   (`0.125 · side`) inside `[0.22, 0.70] × [0.25, 0.72]` of the `16 × 16` pt
   box (`7.5 × 7.5` pt ink span) [measured].
+- **Mixed (indeterminate) state.** Uses the same `16.0 × 16.0` pt rounded box
+  (corner radius `3.5` pt, `10.0` pt label spacing, `44 × 44` pt hit target)
+  filled with opaque accent (dimmed to opacity `0.5` while disabled) and a
+  centred horizontal dash stroked across `[0.24, 0.76]` of the box width at
+  `y = 0.50`, width `2.0` pt (`0.125 · side`), round caps, drawn in white
+  `(255, 255, 255)` in light appearance and black `(0, 0, 0)` in dark
+  appearance, carrying the same hover/press state layer and focus ring
+  [chosen].
 
 ### 8.3 Slider
 
@@ -1731,6 +1739,18 @@ appearances; states and press motion are [chosen].
   central divider never overlaps targets, and extends vertically to at least
   `44` pt centred on the button, with the `70` pt release cancel
   distance of §8.1 [chosen].
+- **Control sizes.** `ControlSize::Small` is the measured default above; other
+  `ControlSize` values scale the end geometry, label spacing, divider inset,
+  and icon stroke monotonically while keeping the `0.203 · height` icon
+  half-length ratio:
+
+  | Control size | End size (`w × h`, pt) | Label spacing (pt) | Divider vertical inset (pt) | Icon stroke (pt) | Tag |
+  |---|---|---|---|---|---|
+  | `ExtraSmall` | `38.5 × 26.0` | `8.0` | `3.5` | `1.75` | chosen |
+  | `Small` (default) | `46.5 × 32.0` | `12.0` | `4.0` | `2.0` | measured |
+  | `Medium` | `52.5 × 36.0` | `12.0` | `4.5` | `2.1` | chosen |
+  | `Large` | `58.5 × 40.0` | `14.0` | `5.0` | `2.25` | chosen |
+  | `ExtraLarge` | `64.5 × 44.0` | `16.0` | `5.5` | `2.5` | chosen |
 
 #### Colours
 
@@ -1807,6 +1827,17 @@ highlight. At rest no part is glass.
   `6` pt vertical insets, `21` pt floating prompt band, and body line
   height without clipping), inset `16` pt from the bar's leading and
   trailing edges and `8` pt below the bar row [chosen].
+- **Control sizes.** `ControlSize::Small` is the measured default above; other
+  `ControlSize` values scale field dimensions, vertical inset, floating label
+  top offset, focus-outline corner radius, and typography monotonically:
+
+  | Control size | Label pitch (pt) | Min size (`w × h`, pt) | Vertical inset / float top (pt) | Text / line height (pt) | Corner radius (pt) | Tag |
+  |---|---|---|---|---|---|---|
+  | `ExtraSmall` | `20.0` | `96.0 × 28.0` | `4.0` | `14.0 / 17.0` | `8.0` | chosen |
+  | `Small` (default) | `25.0` | `120.0 × 36.0` | `6.0` | `17.0 / 20.33` | `10.0` | measured |
+  | `Medium` | `27.0` | `140.0 × 40.0` | `7.0` | `18.0 / 22.0` | `11.0` | chosen |
+  | `Large` | `30.0` | `164.0 × 46.0` | `8.0` | `19.0 / 24.0` | `12.0` | chosen |
+  | `ExtraLarge` | `33.0` | `188.0 × 52.0` | `9.0` | `21.0 / 26.0` | `14.0` | chosen |
 
 #### Colours
 
@@ -2220,6 +2251,76 @@ were measured from `2 px/pt` reference captures (`300 × 80` pt linear,
   circumference over a `1400` ms cycle while rotating two full turns; the
   loading morph indicator rotates a `28` pt rounded square (`0.25..0.5` corner
   share, `3` morphs per turn) inside a `48` pt frame over `6000` ms [chosen].
+
+### 8.13 Wheel picker
+
+A wheel picker renders a scrolling drum of `5` visible rows centred on the
+selected value, wrapped in a regular-family continuous-corner glass drum chrome
+(§5.1, with backdrop refraction, rim highlight, and content dispersion) and a
+subtle continuous-corner rounded selection highlight band behind the centred
+row.
+
+**Reference.** Every value is [chosen].
+
+#### Geometry
+
+| Control size | Min width (pt) | Row height (pt) | Horizontal inset (pt) | Label spacing (pt) | Drum radius (pt) | Band radius / inset (pt) | Selected / unselected text (pt) | Tag |
+|---|---|---|---|---|---|---|---|---|
+| `ExtraSmall` | `124.0` | `26.0` | `12.0` | `6.0` | `12.0` | `8.0 / 6.0` | `14.0 Medium / 13.0 Regular` | chosen |
+| `Small` (default) | `156.0` | `32.0` | `16.0` | `8.0` | `16.0` | `10.0 / 8.0` | `17.0 Medium / 16.0 Regular` | chosen |
+| `Medium` | `180.0` | `36.0` | `18.0` | `8.0` | `18.0` | `12.0 / 8.0` | `19.0 Medium / 17.0 Regular` | chosen |
+| `Large` | `204.0` | `40.0` | `20.0` | `10.0` | `20.0` | `14.0 / 10.0` | `21.0 Medium / 19.0 Regular` | chosen |
+| `ExtraLarge` | `228.0` | `44.0` | `22.0` | `10.0` | `22.0` | `16.0 / 10.0` | `23.0 Medium / 21.0 Regular` | chosen |
+
+#### Colours (Display P3, 8-bit)
+
+| Part | Light appearance | Dark appearance | Tag |
+|---|---|---|---|
+| drum chrome | regular-family glass surface (§5.1) with content dispersion | regular-family glass surface (§5.1) with content dispersion | chosen |
+| selection highlight band | `Track` `(120, 120, 128)` @ `0.14` (halved when disabled) | `(255, 255, 255)` @ `0.14` (halved when disabled) | chosen |
+| focus ring | `2.0` pt outer ring (`2.0` pt gap) in subtree tint or `Accent` | `2.0` pt outer ring (`2.0` pt gap) in subtree tint or `Accent` | chosen |
+| selected row label | `Foreground` `(0, 0, 0)` | `Foreground` `(255, 255, 255)` | chosen |
+| unselected row label | `MutedForeground` | `MutedForeground` | chosen |
+
+### 8.14 Lists
+
+List presentation adapts row metrics, style geometry (`ListStyleMetrics`),
+separator visibility, backdrop, section cards, and selection chrome to
+`ListStyle` (`Automatic`, `Plain`, `Inset`, `Grouped`, `InsetGrouped`, and
+`Sidebar`).
+
+**Reference.** Every value is [chosen].
+
+#### Metrics by style
+
+| Style | One-line height (pt) | Row inset (`h × v`, pt) | Outer inset / corner radius (pt) | Section gap / row gap (pt) | Divider inset (`lead / trail`, pt) & mode | Section header / footer (pt) | Tag |
+|---|---|---|---|---|---|---|---|
+| `Automatic` / `Plain` | `44.0` | `16.0 × 11.0` | `0.0 / 0.0` | `0.0 / 0.0` | `16.0 / 0.0` (`All`) | `36.0 / 28.0` | chosen |
+| `Inset` | `44.0` | `16.0 × 11.0` | `16.0 / 6.0` | `0.0 / 0.0` | `16.0 / 16.0` (`WithinSection`) | `32.0 / 24.0` | chosen |
+| `Grouped` | `44.0` | `16.0 × 11.0` | `0.0 / 0.0` | `12.0 / 0.0` | `16.0 / 0.0` (`WithinSection`) | `38.0 / 30.0` | chosen |
+| `InsetGrouped` | `44.0` | `16.0 × 11.0` | `16.0 / 16.0` | `14.0 / 0.0` | `16.0 / 16.0` (`WithinSection`) | `38.0 / 30.0` | chosen |
+| `Sidebar` | `36.0` | `12.0 × 8.0` | `8.0 / 10.0` | `10.0 / 2.0` | `12.0 / 12.0` (`None`) | `30.0 / 20.0` | chosen |
+
+#### Surfaces and chrome by style
+
+- **`Automatic` / `Plain`.** Transparent resting rows with a `0.03` state-layer
+  alternate-row wash and `0.5` pt `Border` separators under every row [chosen].
+- **`Inset`.** `16.0` pt outer horizontal inset, transparent resting rows with
+  a `6.0` pt rounded `0.03` state-layer alternate-row wash, and symmetrically
+  `16.0` pt inset `WithinSection` separators [chosen].
+- **`Grouped`.** Grouped canvas backdrop (`Surface` in light appearance,
+  `Background` in dark), full-width section cards (`Background` light,
+  `Surface` dark) bounded by top and bottom `0.5` pt `Border` hairlines, and
+  `WithinSection` separators [chosen].
+- **`InsetGrouped`.** Grouped canvas backdrop (`Surface` light, `Background`
+  dark) with `16.0` pt horizontally inset, `16.0` pt rounded section cards
+  (`Background` light, `Surface` dark) outlined by a `0.5` pt `Border` hairline
+  and `WithinSection` separators [chosen].
+- **`Sidebar`.** Compact `36.0` pt rows (`28.0` pt editing controls, `2.0` pt
+  row gap, no separators) over a regular-family glass backdrop surface (§5.1,
+  `surfaces::container`), with `10.0` pt rounded translucent selection pills
+  (`state_layer` @ `0.10` light / `0.16` dark; `UnemphasizedSelection` @
+  `0.10`) and translucent `Surface` @ `0.80` lifted drag pills [chosen].
 
 ## 9. Motion measurement and interaction dynamics
 

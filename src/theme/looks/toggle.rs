@@ -161,14 +161,17 @@ const CHECKBOX_RADIUS: f64 = 3.5 / CHECKBOX_SIDE;
 /// The check mark's stroke width, in shares of the checkbox's side (`2.0 / 16.0`, §8.2).
 const CHECK_STROKE: f64 = 0.125;
 
-/// The look of a checkbox in `spec`: an outline, an accent fill that fades
-/// in as the box checks with its check mark, and a state layer with a focus
-/// ring (§8.2, Checkbox).
-pub(in super::super) fn checkbox(
+/// The mixed checkbox dash's horizontal inset, in shares of the checkbox's side (§8.2).
+const MIXED_DASH_INSET: f64 = 0.24;
+
+/// Builds a checkbox `ToggleControl` whose glyph is drawn by `draw_glyph`.
+fn checkbox_control(
     glass: &Glass,
     spec: &ToggleSpec,
     env: &Environment,
-) -> CheckboxLook {
+    always_filled: bool,
+    draw_glyph: fn(Rect) -> BezPath,
+) -> ToggleControl {
     use crate::material::recipe::Appearance;
 
     let palette = glass.palette;
@@ -180,20 +183,31 @@ pub(in super::super) fn checkbox(
             palette.border
         })
     });
-    let fill = Driven::follow(tint, |tint: &WorkingColor, inputs: &Inputs<'_, bool>| {
-        let checked = f32::from(u8::from(*inputs.value));
-        let dimmed = if is_disabled(inputs.state) { 0.5 } else { 1.0 };
-        Paint::from(tint.with_alpha(tint.components[3] * checked * dimmed))
-    });
-    // White check mark in light appearance, black (canvas background cutout) in dark (§8.2).
-    let check_base = match palette.appearance {
+    let fill = Driven::follow(
+        tint,
+        move |tint: &WorkingColor, inputs: &Inputs<'_, bool>| {
+            let active = if always_filled {
+                1.0
+            } else {
+                f32::from(u8::from(*inputs.value))
+            };
+            let dimmed = if is_disabled(inputs.state) { 0.5 } else { 1.0 };
+            Paint::from(tint.with_alpha(tint.components[3] * active * dimmed))
+        },
+    );
+    // White mark in light appearance, black (canvas background cutout) in dark (§8.2).
+    let mark_base = match palette.appearance {
         Appearance::Light => [1.0, 1.0, 1.0, 1.0],
         Appearance::Dark => [0.0, 0.0, 0.0, 1.0],
     };
-    let check = Driven::new(move |inputs: &Inputs<'_, bool>| {
-        let checked = f32::from(u8::from(*inputs.value));
+    let mark_paint = Driven::new(move |inputs: &Inputs<'_, bool>| {
+        let active = if always_filled {
+            1.0
+        } else {
+            f32::from(u8::from(*inputs.value))
+        };
         let dimmed = if is_disabled(inputs.state) { 0.5 } else { 1.0 };
-        paint(alpha(check_base, check_base[3] * checked * dimmed))
+        paint(alpha(mark_base, mark_base[3] * active * dimmed))
     });
     let layer = Driven::new(move |inputs: &Inputs<'_, bool>| {
         paint(alpha(
@@ -207,8 +221,8 @@ pub(in super::super) fn checkbox(
         paint(alpha(palette.accent, f32::from(u8::from(focused))))
     });
     let body = Custom::<bool, _>::new(
-        (outline, fill, check, layer, ring),
-        |recorder, frame, (outline, fill, check, layer, ring)| {
+        (outline, fill, mark_paint, layer, ring),
+        move |recorder, frame, (outline, fill, mark_paint, layer, ring)| {
             let radii = RoundedRectRadii::from_single_radius(
                 frame.width().min(frame.height()) * CHECKBOX_RADIUS,
             );
@@ -225,18 +239,12 @@ pub(in super::super) fn checkbox(
             };
             recorder.stroke(rounded(frame.inset(-0.75), 0.0), Stroke::new(1.5), outline);
             recorder.fill(rounded(frame, 0.0), fill);
-            let (w, h) = (frame.width(), frame.height());
-            let at = |x: f64, y: f64| Point::new(x.mul_add(w, frame.x0), y.mul_add(h, frame.y0));
-            let mut mark = BezPath::new();
-            mark.move_to(at(0.22, 0.50));
-            mark.line_to(at(0.40, 0.72));
-            mark.line_to(at(0.70, 0.25));
             recorder.stroke(
-                mark,
-                Stroke::new(w * CHECK_STROKE)
+                draw_glyph(frame),
+                Stroke::new(frame.width() * CHECK_STROKE)
                     .with_caps(Cap::Round)
                     .with_join(Join::Round),
-                check,
+                mark_paint,
             );
             recorder.fill(rounded(frame, 0.0), layer);
             let ring_inset = f64::from(FOCUS_RING_WIDTH).mul_add(0.5, f64::from(FOCUS_RING_GAP));
@@ -247,10 +255,43 @@ pub(in super::super) fn checkbox(
             );
         },
     );
-    CheckboxLook::new(
-        ToggleControl::new(Size::new(CHECKBOX_SIDE, CHECKBOX_SIDE), motion())
-            .label_spacing(CHECKBOX_LABEL_SPACING)
-            .hit(switch_hit())
-            .part(body),
-    )
+    ToggleControl::new(Size::new(CHECKBOX_SIDE, CHECKBOX_SIDE), motion())
+        .label_spacing(CHECKBOX_LABEL_SPACING)
+        .hit(switch_hit())
+        .part(body)
+}
+
+/// The check-mark glyph inside `frame` (§8.2, Checkbox).
+fn check_glyph(frame: Rect) -> BezPath {
+    let (w, h) = (frame.width(), frame.height());
+    let at = |x: f64, y: f64| Point::new(x.mul_add(w, frame.x0), y.mul_add(h, frame.y0));
+    let mut mark = BezPath::new();
+    mark.move_to(at(0.22, 0.50));
+    mark.line_to(at(0.40, 0.72));
+    mark.line_to(at(0.70, 0.25));
+    mark
+}
+
+/// The centred horizontal dash glyph for an indeterminate checkbox (§8.2, Checkbox).
+fn mixed_dash_glyph(frame: Rect) -> BezPath {
+    let (w, h) = (frame.width(), frame.height());
+    let at = |x: f64, y: f64| Point::new(x.mul_add(w, frame.x0), y.mul_add(h, frame.y0));
+    let mut mark = BezPath::new();
+    mark.move_to(at(MIXED_DASH_INSET, 0.50));
+    mark.line_to(at(1.0 - MIXED_DASH_INSET, 0.50));
+    mark
+}
+
+/// The look of a checkbox in `spec`: an outline, an accent fill that fades
+/// in as the box checks with its check mark, an indeterminate accent-filled
+/// box with a centred horizontal dash for mixed state, and a state layer
+/// with a focus ring (§8.2, Checkbox).
+pub(in super::super) fn checkbox(
+    glass: &Glass,
+    spec: &ToggleSpec,
+    env: &Environment,
+) -> CheckboxLook {
+    let control = checkbox_control(glass, spec, env, false, check_glyph);
+    let mixed = checkbox_control(glass, spec, env, true, mixed_dash_glyph);
+    CheckboxLook::new(control).with_mixed(mixed)
 }

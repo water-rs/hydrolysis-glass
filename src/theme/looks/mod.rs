@@ -17,6 +17,8 @@ mod button;
 mod card;
 mod code;
 mod floating;
+#[cfg(waterui_feature = "list")]
+mod list;
 #[cfg(waterui_feature = "menu")]
 mod menu;
 #[cfg(any(waterui_feature = "picker", waterui_feature = "date-picker"))]
@@ -44,12 +46,16 @@ mod tabs;
 mod text_field;
 #[cfg(waterui_feature = "toggle")]
 mod toggle;
+#[cfg(waterui_feature = "picker")]
+mod wheel_picker;
 
 pub(super) use background::look as glass_background;
 pub(super) use button::look as button;
 pub(super) use card::look as card;
 pub(super) use code::look as code;
 pub(super) use floating::look as floating;
+#[cfg(waterui_feature = "list")]
+pub(super) use list::look as list;
 #[cfg(waterui_feature = "menu")]
 pub(super) use menu::look as menu;
 #[cfg(any(waterui_feature = "picker", waterui_feature = "date-picker"))]
@@ -77,10 +83,10 @@ pub(super) use tabs::look as tabs;
 pub(super) use text_field::look as text_field;
 #[cfg(waterui_feature = "toggle")]
 pub(super) use toggle::{checkbox, switch};
+#[cfg(waterui_feature = "picker")]
+pub(super) use wheel_picker::look as wheel_picker;
 
-#[cfg(waterui_feature = "list")]
-use cherenkov_record::kurbo::Line;
-#[cfg(any(waterui_feature = "list", waterui_feature = "table"))]
+#[cfg(waterui_feature = "table")]
 use cherenkov_record::kurbo::Point;
 use cherenkov_record::kurbo::Size;
 #[cfg(any(
@@ -89,18 +95,11 @@ use cherenkov_record::kurbo::Size;
     waterui_feature = "navigation"
 ))]
 use cherenkov_record::kurbo::{Rect, Vec2};
-#[cfg(waterui_feature = "list")]
-use cherenkov_record::{Draw as _, Live, ShapeData, Stroke};
 use cherenkov_record::{Paint, WorkingColor};
 use hydrolysis_style::theme::{
     BadgeLook, BadgeMetrics, Chrome, Custom, DialogLook, FocusIndicator, HitRegion, Motion,
     PressFeedback, ScrollIndicatorLook, SheetLook, StateLayer, Surface as ChromeSurface,
     Transition, ValueMotion,
-};
-#[cfg(waterui_feature = "list")]
-use hydrolysis_style::theme::{
-    CornerShape, ListControls, ListDividerMetrics, ListGestures, ListLook, ListMetrics,
-    ListRowMetrics, ListSectionMetrics, ListTrailingControlMetrics,
 };
 #[cfg(any(
     waterui_feature = "slider",
@@ -108,8 +107,7 @@ use hydrolysis_style::theme::{
     waterui_feature = "text-field",
     waterui_feature = "secure-field",
     waterui_feature = "date-picker",
-    waterui_feature = "color-picker",
-    waterui_feature = "list"
+    waterui_feature = "color-picker"
 ))]
 use hydrolysis_style::theme::{Driven, Inputs};
 #[cfg(waterui_feature = "table")]
@@ -287,84 +285,6 @@ pub(super) fn badge(glass: &Glass) -> BadgeLook {
             chrome::badge_large(&palette, recorder, frame);
         }),
     )
-}
-
-/// The look of a list and its row editing controls.
-#[cfg(waterui_feature = "list")]
-pub(super) fn list(glass: &Glass) -> ListLook {
-    let palette = glass.palette;
-    let move_control = || {
-        state_chrome(glass, ChromeSurface::clear(CornerShape::circle())).custom(
-            Custom::<(), _>::new((), move |recorder, frame, ()| {
-                chrome::list_move_control(&palette, recorder, frame);
-            }),
-        )
-    };
-    let delete_control = state_chrome(glass, ChromeSurface::clear(CornerShape::circle())).custom(
-        Custom::<(), _>::new((), move |recorder, frame, ()| {
-            chrome::list_delete_control(&palette, recorder, frame);
-        }),
-    );
-    let swipe_bg: Driven<Paint, f64> = Driven::new(move |inputs: &Inputs<'_, f64>| {
-        #[expect(
-            clippy::cast_possible_truncation,
-            reason = "progress is clamped to [0, 1] before cast"
-        )]
-        let t = inputs.value.abs().clamp(0.0, 1.0) as f32;
-        paint(alpha(palette.error, 0.4f32.mul_add(t, 0.6)))
-    });
-    let swipe_icon: Driven<ShapeData, f64> = Driven::new(|inputs: &Inputs<'_, f64>| {
-        let bounds = inputs.frame;
-        let r = bounds.height().min(44.0) * 0.2;
-        let x = if *inputs.value < 0.0 {
-            bounds.x1 - 24.0
-        } else {
-            bounds.x0 + 24.0
-        };
-        let c = Point::new(x, bounds.center().y);
-        ShapeData::Line(Line::new(
-            Point::new(c.x - r, c.y),
-            Point::new(c.x + r, c.y),
-        ))
-    });
-    ListLook::new(
-        ListMetrics::new(
-            ListRowMetrics::new(44.0, 16.0, 11.0),
-            ListDividerMetrics::new(16.0, 0.0),
-            ListTrailingControlMetrics::new(32.0, 32.0, 8.0, 6.0),
-            ListSectionMetrics::new(36.0, 28.0),
-        ),
-        ListGestures {
-            swipe_threshold: 0.5,
-            reorder_threshold: 0.5,
-            slop: 8.0,
-            settle: Animation::ease_out(PRESS_DURATION),
-        },
-        Custom::<(), _>::new((), move |recorder, frame, ()| {
-            chrome::list_row_background(&palette, recorder, frame, false);
-        }),
-        Custom::<(), _>::new((), move |recorder, frame, ()| {
-            chrome::separator(&palette, recorder, frame);
-        }),
-        ListControls {
-            move_up: move_control(),
-            move_down: move_control(),
-            delete: delete_control,
-        },
-    )
-    .alternate_row(Custom::<(), _>::new((), move |recorder, frame, ()| {
-        chrome::list_row_background(&palette, recorder, frame, true);
-    }))
-    .lifted_row(Custom::<(), _>::new((), move |recorder, frame, ()| {
-        chrome::list_row_lifted(&palette, recorder, frame, 8.0);
-    }))
-    .swipe_background(Custom::<f64, _>::new(
-        (swipe_bg, swipe_icon),
-        move |recorder, frame, (bg, icon): (Live<Paint>, Live<ShapeData>)| {
-            recorder.fill(frame, bg);
-            recorder.stroke(icon, Stroke::new(2.0), working(palette.error_foreground));
-        },
-    ))
 }
 
 /// Converts a [`crate::dynamics::Spring`] to a framework [`Animation`].

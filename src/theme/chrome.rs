@@ -128,11 +128,116 @@ pub fn badge_large(palette: &Palette, draw: &mut Recorder, bounds: Rect) {
     draw.fill(rounded(bounds, capsule(bounds)), working(palette.error));
 }
 
-/// A list row background: alternate rows take the variant surface.
+/// A list row background: alternate rows take a subtle state-layer wash.
 pub fn list_row_background(palette: &Palette, draw: &mut Recorder, bounds: Rect, alternate: bool) {
     if alternate {
         draw.fill(bounds, working(alpha(palette.state_layer, 0.03)));
     }
+}
+
+/// An inset list row background: rounded alternate-row wash inside the inset bounds (§8.14).
+pub fn list_inset_row(palette: &Palette, draw: &mut Recorder, bounds: Rect, alternate: bool) {
+    if alternate {
+        draw.fill(
+            rounded(bounds, uniform(6.0)),
+            working(alpha(palette.state_layer, 0.03)),
+        );
+    }
+}
+
+/// The canvas backdrop behind grouped and inset-grouped lists: `surface` in
+/// light appearance and `background` in dark so section cards separate cleanly
+/// in both appearances (§8.14).
+pub fn list_grouped_backdrop(palette: &Palette, draw: &mut Recorder, bounds: Rect) {
+    let fill = match palette.appearance {
+        crate::material::recipe::Appearance::Light => palette.surface,
+        crate::material::recipe::Appearance::Dark => palette.background,
+    };
+    draw.fill(bounds, working(fill));
+}
+
+/// The card fill for grouped and inset-grouped section surfaces (§8.14).
+const fn grouped_card_fill(palette: &Palette) -> super::palette::Rgba {
+    match palette.appearance {
+        crate::material::recipe::Appearance::Light => palette.background,
+        crate::material::recipe::Appearance::Dark => palette.surface,
+    }
+}
+
+/// A full-width grouped list section band with top and bottom hairlines (§8.14).
+pub fn list_grouped_section_card(palette: &Palette, draw: &mut Recorder, bounds: Rect) {
+    draw.fill(bounds, working(grouped_card_fill(palette)));
+    let h = f64::from(HAIRLINE);
+    let border = working(palette.border);
+    draw.fill(
+        Rect::new(bounds.x0, bounds.y0, bounds.x1, bounds.y0 + h),
+        border,
+    );
+    draw.fill(
+        Rect::new(bounds.x0, bounds.y1 - h, bounds.x1, bounds.y1),
+        border,
+    );
+}
+
+/// A rounded inset-grouped section card with a hairline perimeter stroke (§8.14).
+pub fn list_inset_grouped_section_card(
+    palette: &Palette,
+    draw: &mut Recorder,
+    bounds: Rect,
+    corner_radius: f64,
+) {
+    let card = rounded(bounds, uniform(corner_radius));
+    draw.fill(card, working(grouped_card_fill(palette)));
+    let half = f64::from(HAIRLINE) * 0.5;
+    draw.stroke(
+        rounded(
+            bounds.inset(-half),
+            uniform((corner_radius - half).max(0.0)),
+        ),
+        Stroke::new(f64::from(HAIRLINE)),
+        working(palette.border),
+    );
+}
+
+/// A selected sidebar row highlight pill: translucent state-layer wash (§8.14).
+pub fn list_sidebar_selected_row(
+    palette: &Palette,
+    draw: &mut Recorder,
+    bounds: Rect,
+    corner_radius: f64,
+) {
+    let opacity = match palette.appearance {
+        crate::material::recipe::Appearance::Light => 0.10,
+        crate::material::recipe::Appearance::Dark => 0.16,
+    };
+    draw.fill(
+        rounded(bounds, uniform(corner_radius)),
+        working(alpha(palette.state_layer, opacity)),
+    );
+}
+
+/// A sidebar list separator: translucent hairline (§8.14).
+pub fn list_sidebar_separator(palette: &Palette, draw: &mut Recorder, bounds: Rect) {
+    draw.fill(bounds, working(alpha(palette.border, 0.35)));
+}
+
+/// A sidebar list row lifted for reordering: translucent elevated pill (§8.14).
+pub fn list_sidebar_row_lifted(
+    palette: &Palette,
+    draw: &mut Recorder,
+    bounds: Rect,
+    elevation: f64,
+) {
+    let radii = uniform(10.0);
+    draw.shadow(
+        rounded(bounds, radii),
+        Shadow::new(elevation.max(1.0) * 2.0, working([0.0, 0.0, 0.0, 0.16]))
+            .offset(Vec2::new(0.0, elevation.max(1.0) * 0.5)),
+    );
+    draw.fill(
+        rounded(bounds, radii),
+        working(alpha(palette.surface, 0.80)),
+    );
 }
 
 /// The reorder grip: three short bars.
