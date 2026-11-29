@@ -3193,3 +3193,192 @@ fn content_dispersion_refracts_and_fringes_glass_content() {
         "expected bright button content and chromatic dispersion fringe on ButtonStyle::Glass: peak={btn_peak}, fringe={btn_fringe}"
     );
 }
+
+/// §8.2: an indeterminate (mixed) checkbox mounts through Hydrolysis with the
+/// glass theme's bespoke mixed `ToggleControl` (accent-filled rounded box with
+/// a centred horizontal dash), visually distinct from both unchecked and
+/// checked states in both appearances.
+#[test]
+fn mixed_checkbox_renders_distinct_indeterminate_dash() {
+    use waterui_controls::toggle::ToggleStyle;
+
+    for (appearance, backdrop, name) in APPEARANCES {
+        let render = |checked: bool, mixed: bool| {
+            let mut app = GlassApp::sized(
+                move || {
+                    let state = Binding::new(checked);
+                    let mut box_view = toggle("Select all", &state).style(ToggleStyle::Checkbox);
+                    if mixed {
+                        box_view = box_view.mixed(true);
+                    }
+                    absolute((backdrop_view(backdrop), row(box_view, 40.0)))
+                },
+                theme(appearance),
+                [320.0, 120.0],
+            );
+            app.settle();
+            app.snapshot()
+        };
+        let unchecked = render(false, false);
+        let checked = render(true, false);
+        let mixed = render(false, true);
+        let diff_unchecked = max_channel_diff(&mixed, &unchecked);
+        let diff_checked = max_channel_diff(&mixed, &checked);
+        assert!(
+            diff_unchecked > 0.2,
+            "{name}: mixed checkbox must differ clearly from unchecked (max diff {diff_unchecked})"
+        );
+        assert!(
+            diff_checked > 0.1,
+            "{name}: mixed checkbox dash must differ from checked checkmark (max diff {diff_checked})"
+        );
+    }
+}
+
+/// §8.13: a wheel picker renders its translucent glass drum and selection band
+/// and scales its drum height and typography with `ControlSize`.
+#[test]
+fn wheel_picker_renders_and_scales_by_control_size() {
+    use waterui::form::picker::PickerStyle;
+
+    let wheel = |size: ControlSize, selection: &Binding<i32>| {
+        let items: Vec<_> = ["Cedar", "Maple", "Birch", "Willow", "Alder"]
+            .into_iter()
+            .zip(0i32..)
+            .map(|(label, idx)| text(label).tag(idx))
+            .collect();
+        picker("Timber", items, selection)
+            .style(PickerStyle::Wheel)
+            .size(size)
+    };
+
+    for (appearance, backdrop, name) in APPEARANCES {
+        let render = |size: ControlSize| {
+            let mut app = GlassApp::sized(
+                move || {
+                    let selection = Binding::new(2i32);
+                    absolute((
+                        backdrop_view(backdrop),
+                        wheel(size, &selection)
+                            .position(40.0, 24.0)
+                            .anchor(waterui::layout::UnitPoint::TOP_LEADING),
+                    ))
+                },
+                theme(appearance),
+                [320.0, 280.0],
+            );
+            app.settle();
+            app.snapshot()
+        };
+        let small = render(ControlSize::ExtraSmall);
+        let large = render(ControlSize::Large);
+        let diff = max_channel_diff(&small, &large);
+        assert!(
+            diff > 0.1,
+            "{name}: wheel picker must scale visually between ExtraSmall and Large (max diff {diff})"
+        );
+    }
+}
+
+/// §8.14: `ListStyle` variants (`Plain`, `Inset`, `Grouped`, `InsetGrouped`,
+/// `Sidebar`) render distinct layout geometry and surface chrome under the
+/// glass theme.
+#[test]
+fn list_styles_render_distinct_chrome() {
+    use waterui_controls::list::{List, ListStyle};
+
+    for (appearance, backdrop, name) in APPEARANCES {
+        let render = |style: ListStyle| {
+            let mut app = GlassApp::sized(
+                move || {
+                    let rows = [text("Alpha"), text("Beta"), text("Gamma")];
+                    let list = List::new(rows)
+                        .style(style)
+                        .width(280.0)
+                        .height(200.0)
+                        .position(20.0, 20.0)
+                        .anchor(waterui::layout::UnitPoint::TOP_LEADING);
+                    absolute((backdrop_view(backdrop), list))
+                },
+                theme(appearance),
+                [320.0, 240.0],
+            );
+            app.settle();
+            app.snapshot()
+        };
+        let plain = render(ListStyle::Plain);
+        let inset = render(ListStyle::Inset);
+        let grouped = render(ListStyle::Grouped);
+        let inset_grouped = render(ListStyle::InsetGrouped);
+        let sidebar = render(ListStyle::Sidebar);
+
+        for (label, other) in [
+            ("Inset", &inset),
+            ("Grouped", &grouped),
+            ("InsetGrouped", &inset_grouped),
+            ("Sidebar", &sidebar),
+        ] {
+            let diff = max_channel_diff(&plain, other);
+            assert!(
+                diff > 0.05,
+                "{name}: ListStyle::{label} must render distinctly from Plain (max diff {diff})"
+            );
+        }
+        assert!(
+            max_channel_diff(&inset_grouped, &sidebar) > 0.05,
+            "{name}: ListStyle::Sidebar must render distinctly from InsetGrouped"
+        );
+    }
+}
+
+/// §8.5–§8.6: `ControlSize` scales glass stepper and text-field geometry and
+/// typography offscreen through Hydrolysis.
+#[test]
+fn control_size_scales_stepper_and_text_field_renders() {
+    use waterui_controls::stepper::stepper;
+    use waterui_controls::text_field::field;
+
+    let render_stepper = |size: ControlSize| {
+        let mut app = GlassApp::sized(
+            move || {
+                let count = Binding::new(3i32);
+                absolute((
+                    backdrop_view(Backdrop::White),
+                    row(stepper("Copies", &count).range(0..=10).size(size), 40.0),
+                ))
+            },
+            theme(Appearance::Light),
+            [320.0, 140.0],
+        );
+        app.settle();
+        app.snapshot()
+    };
+    let xs_stepper = render_stepper(ControlSize::ExtraSmall);
+    let lg_stepper = render_stepper(ControlSize::Large);
+    assert!(
+        max_channel_diff(&xs_stepper, &lg_stepper) > 0.1,
+        "stepper must scale visually between ExtraSmall and Large"
+    );
+
+    let render_field = |size: ControlSize| {
+        let mut app = GlassApp::sized(
+            move || {
+                let value = Binding::new(waterui::Str::from("Sample"));
+                absolute((
+                    backdrop_view(Backdrop::White),
+                    row(field("Label", &value).size(size), 40.0),
+                ))
+            },
+            theme(Appearance::Light),
+            [320.0, 160.0],
+        );
+        app.settle();
+        app.snapshot()
+    };
+    let xs_field = render_field(ControlSize::ExtraSmall);
+    let lg_field = render_field(ControlSize::Large);
+    assert!(
+        max_channel_diff(&xs_field, &lg_field) > 0.1,
+        "text field must scale visually between ExtraSmall and Large"
+    );
+}

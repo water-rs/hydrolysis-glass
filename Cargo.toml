@@ -133,6 +133,7 @@ nami-derive = { git = "https://github.com/water-rs/nami", branch = "main" }
 # traits in one graph. `branch = "main"` follows the branch; the commit it
 # resolved to is recorded by `Cargo.lock`.
 waterui = { git = "https://github.com/water-rs/waterui", branch = "main" }
+waterui-accessibility = { git = "https://github.com/water-rs/waterui", branch = "main" }
 waterui-assets-core = { git = "https://github.com/water-rs/waterui", branch = "main" }
 waterui-capture = { git = "https://github.com/water-rs/waterui", branch = "main" }
 waterui-controls = { git = "https://github.com/water-rs/waterui", branch = "main" }
