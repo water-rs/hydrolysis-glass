@@ -6,7 +6,8 @@ use hydrolysis_style::theme::{
     BarSurface, CornerShape, Custom, NavigationBarLook, NavigationMetrics, NavigationMotion,
     NavigationSpec, Surface as ChromeSurface,
 };
-use waterui_core::{EasingCurve, Environment};
+use waterui_animation::EasingCurve;
+use waterui_core::Environment;
 use waterui_text::font::{Body, Font, FontWeight};
 
 use super::super::chrome;

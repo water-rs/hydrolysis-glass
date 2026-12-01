@@ -70,6 +70,7 @@ bytemuck = { version = "1", default-features = false, features = ["derive"] }
 cherenkov-record = { version = "0.0.0", default-features = false }
 hydrolysis-style = { version = "0.5.1", default-features = false }
 nami = { version = "0.13", default-features = false }
+waterui-animation = { version = "0.5.1", git = "https://github.com/water-rs/waterui", branch = "core/extract-animation", default-features = false }
 waterui-controls = { version = "0.5.1", default-features = false }
 waterui-core = { version = "0.5.1", default-features = false, features = ["std"] }
 # `WorkingColor` and color primitives (`Color`, `ColorScheme`, `P3`, `Working`).
@@ -132,34 +133,34 @@ nami-derive = { git = "https://github.com/water-rs/nami", branch = "main" }
 # this one source — a registry `waterui-core` beside it gives two `View`
 # traits in one graph. `branch = "main"` follows the branch; the commit it
 # resolved to is recorded by `Cargo.lock`.
-waterui = { git = "https://github.com/water-rs/waterui", branch = "main" }
-waterui-accessibility = { git = "https://github.com/water-rs/waterui", branch = "main" }
-waterui-assets-core = { git = "https://github.com/water-rs/waterui", branch = "main" }
-waterui-capture = { git = "https://github.com/water-rs/waterui", branch = "main" }
-waterui-controls = { git = "https://github.com/water-rs/waterui", branch = "main" }
-waterui-core = { git = "https://github.com/water-rs/waterui", branch = "main" }
-waterui-dylib = { git = "https://github.com/water-rs/waterui", branch = "main" }
-waterui-form = { git = "https://github.com/water-rs/waterui", branch = "main" }
-waterui-graphics = { git = "https://github.com/water-rs/waterui", branch = "main" }
-waterui-icon = { git = "https://github.com/water-rs/waterui", branch = "main" }
-waterui-interaction = { git = "https://github.com/water-rs/waterui", branch = "main" }
-waterui-internal = { git = "https://github.com/water-rs/waterui", branch = "main" }
-waterui-layout = { git = "https://github.com/water-rs/waterui", branch = "main" }
-waterui-locale = { git = "https://github.com/water-rs/waterui", branch = "main" }
-waterui-macros = { git = "https://github.com/water-rs/waterui", branch = "main" }
-waterui-navigation = { git = "https://github.com/water-rs/waterui", branch = "main" }
-waterui-shape = { git = "https://github.com/water-rs/waterui", branch = "main" }
-waterui-text = { git = "https://github.com/water-rs/waterui", branch = "main" }
-waterui-url = { git = "https://github.com/water-rs/waterui", branch = "main" }
-waterui-watcher-set = { git = "https://github.com/water-rs/waterui", branch = "main" }
-hydrolysis = { git = "https://github.com/water-rs/waterui", branch = "main" }
-hydrolysis-style = { git = "https://github.com/water-rs/waterui", branch = "main" }
+waterui = { git = "https://github.com/water-rs/waterui", branch = "core/extract-animation" }
+waterui-accessibility = { git = "https://github.com/water-rs/waterui", branch = "core/extract-animation" }
+waterui-assets-core = { git = "https://github.com/water-rs/waterui", branch = "core/extract-animation" }
+waterui-capture = { git = "https://github.com/water-rs/waterui", branch = "core/extract-animation" }
+waterui-controls = { git = "https://github.com/water-rs/waterui", branch = "core/extract-animation" }
+waterui-core = { git = "https://github.com/water-rs/waterui", branch = "core/extract-animation" }
+waterui-dylib = { git = "https://github.com/water-rs/waterui", branch = "core/extract-animation" }
+waterui-form = { git = "https://github.com/water-rs/waterui", branch = "core/extract-animation" }
+waterui-graphics = { git = "https://github.com/water-rs/waterui", branch = "core/extract-animation" }
+waterui-icon = { git = "https://github.com/water-rs/waterui", branch = "core/extract-animation" }
+waterui-interaction = { git = "https://github.com/water-rs/waterui", branch = "core/extract-animation" }
+waterui-internal = { git = "https://github.com/water-rs/waterui", branch = "core/extract-animation" }
+waterui-layout = { git = "https://github.com/water-rs/waterui", branch = "core/extract-animation" }
+waterui-locale = { git = "https://github.com/water-rs/waterui", branch = "core/extract-animation" }
+waterui-macros = { git = "https://github.com/water-rs/waterui", branch = "core/extract-animation" }
+waterui-navigation = { git = "https://github.com/water-rs/waterui", branch = "core/extract-animation" }
+waterui-shape = { git = "https://github.com/water-rs/waterui", branch = "core/extract-animation" }
+waterui-text = { git = "https://github.com/water-rs/waterui", branch = "core/extract-animation" }
+waterui-url = { git = "https://github.com/water-rs/waterui", branch = "core/extract-animation" }
+waterui-watcher-set = { git = "https://github.com/water-rs/waterui", branch = "core/extract-animation" }
+hydrolysis = { git = "https://github.com/water-rs/waterui", branch = "core/extract-animation" }
+hydrolysis-style = { git = "https://github.com/water-rs/waterui", branch = "core/extract-animation" }
 # `cherenkov-record` is this crate's own crates.io requirement: it resolves
 # to the same source so the graph carries one `Recorder`/`Paint` pair. The
 # engine crates themselves — `cherenkov`, `cherenkov-gpu`, `cherenkov-cpu`,
 # `filtrate*` — enter only through hydrolysis's in-repository requirements
 # and need no entry of their own.
-cherenkov-record = { git = "https://github.com/water-rs/waterui", branch = "main" }
+cherenkov-record = { git = "https://github.com/water-rs/waterui", branch = "core/extract-animation" }
 
 # Mirrored from the framework's own patch, which a dependency's manifest
 # does not carry downstream: the engine's shader build follows shaderloom's

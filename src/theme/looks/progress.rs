@@ -18,8 +18,8 @@ use hydrolysis_style::theme::{
     Custom, Driven, DrivenSet, IndicatorLook, Inputs, LinearProgressLook, Motion, ProgressControl,
     ProgressSpec, ValueMotion,
 };
+use waterui_animation::animation::Animation;
 use waterui_core::Environment;
-use waterui_core::animation::Animation;
 
 use crate::material::recipe::Appearance;
 

@@ -14,9 +14,9 @@ use hydrolysis_style::theme::{
     Custom, DragMapping, Driven, DrivenSet, HitRegion, Inputs, Knob, Motion, SliderLayout,
     SliderLook, SliderSpec, Transition, ValueIndicator, ValueMotion,
 };
+use waterui_animation::animation::Animation;
 use waterui_controls::theme::Tint;
 use waterui_core::Environment;
-use waterui_core::animation::Animation;
 use waterui_interaction::interaction::InteractionState;
 use waterui_text::font::{Font, Footnote};
 
