@@ -13,8 +13,8 @@ use hydrolysis_style::theme::{
     Custom, Driven, DrivenSet, HitRegion, Inputs, Motion, Segment, SegmentLabel, SegmentedDrag,
     SegmentedLayout, SegmentedLook, SegmentedSpec, SegmentedValue, Transition, ValueMotion,
 };
+use waterui_animation::animation::Animation;
 use waterui_core::Environment;
-use waterui_core::animation::Animation;
 use waterui_interaction::interaction::InteractionState;
 use waterui_text::font::Font;
 

@@ -4,8 +4,8 @@
 use core::time::Duration;
 
 use hydrolysis_style::theme::SnackbarLook;
+use waterui_animation::animation::Animation;
 use waterui_controls::theme::color::{Accent, Foreground, Surface};
-use waterui_core::animation::Animation;
 use waterui_graphics::color::Color;
 use waterui_layout::padding::EdgeInsets;
 use waterui_shape::background::Glass as GlassBackground;

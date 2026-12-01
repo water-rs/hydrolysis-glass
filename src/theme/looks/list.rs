@@ -10,8 +10,8 @@ use hydrolysis_style::theme::{
     ListMetrics, ListRowMetrics, ListSectionMetrics, ListSeparatorMode, ListSpec, ListStyleMetrics,
     ListTrailingControlMetrics, Surface as ChromeSurface,
 };
+use waterui_animation::animation::Animation;
 use waterui_controls::list::ListStyle;
-use waterui_core::animation::Animation;
 
 use super::super::chrome;
 use super::super::materials;

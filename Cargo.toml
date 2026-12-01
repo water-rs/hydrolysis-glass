@@ -70,6 +70,7 @@ bytemuck = { version = "1", default-features = false, features = ["derive"] }
 cherenkov-record = { version = "0.0.0", default-features = false }
 hydrolysis-style = { version = "0.5.1", default-features = false }
 nami = { version = "0.13", default-features = false }
+waterui-animation = { version = "0.5.1", git = "https://github.com/water-rs/waterui", branch = "main", default-features = false }
 waterui-controls = { version = "0.5.1", default-features = false }
 waterui-core = { version = "0.5.1", default-features = false, features = ["std"] }
 # `WorkingColor` and color primitives (`Color`, `ColorScheme`, `P3`, `Working`).

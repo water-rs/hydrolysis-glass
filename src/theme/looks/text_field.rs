@@ -15,9 +15,9 @@ use hydrolysis_style::theme::{
     Caret, Chrome, CornerShape, Custom, Driven, FloatingLabel, InputFieldMetrics, Inputs, Label,
     Surface as ChromeSurface, TextCaretMotion, TextFieldLook, TextFieldSpec, ValueMotion,
 };
+use waterui_animation::animation::Animation;
 use waterui_controls::ControlSize;
 use waterui_core::Environment;
-use waterui_core::animation::Animation;
 use waterui_graphics::color::Color;
 use waterui_text::font::{Body, Font, FontWeight};
 

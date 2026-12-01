@@ -112,7 +112,7 @@ use hydrolysis_style::theme::{
 use hydrolysis_style::theme::{Driven, Inputs};
 #[cfg(waterui_feature = "table")]
 use hydrolysis_style::theme::{TableLook, TableMetrics};
-use waterui_core::animation::Animation;
+use waterui_animation::animation::Animation;
 use waterui_interaction::interaction::InteractionState;
 use waterui_layout::Alignment;
 use waterui_layout::padding::EdgeInsets;
