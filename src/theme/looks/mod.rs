@@ -326,14 +326,7 @@ pub(super) fn stretch_along_axis(rect: Rect, velocity: Option<Vec2>, vertical: b
 pub(super) fn table(glass: &Glass) -> TableLook {
     let palette = glass.palette;
     TableLook::new(
-        TableMetrics {
-            min_column_width: 80.0,
-            cell_horizontal_padding: 12.0,
-            cell_vertical_inset: 8.0,
-            header_height: 36.0,
-            row_height: 40.0,
-            outline_width: chrome::HAIRLINE,
-        },
+        TableMetrics::new(80.0, 12.0, 8.0, 36.0, 40.0, chrome::HAIRLINE),
         Custom::<(), _>::new((), move |recorder, frame, ()| {
             chrome::table_background(&palette, recorder, frame);
         }),

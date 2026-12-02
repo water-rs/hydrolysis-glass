@@ -722,17 +722,17 @@ mod tests {
             &env,
         );
         let metrics = look.metrics();
-        assert!((metrics.label_height - 25.0).abs() < 1e-9);
-        assert!((metrics.min_width - 120.0).abs() < 1e-9);
-        assert!((metrics.min_height - 36.0).abs() < 1e-9);
-        assert!(metrics.horizontal_inset.abs() < 1e-9);
-        assert!((metrics.vertical_inset - 6.0).abs() < 1e-9);
+        assert!((metrics.label_height() - 25.0).abs() < 1e-9);
+        assert!((metrics.min_width() - 120.0).abs() < 1e-9);
+        assert!((metrics.min_height() - 36.0).abs() < 1e-9);
+        assert!(metrics.horizontal_inset().abs() < 1e-9);
+        assert!((metrics.vertical_inset() - 6.0).abs() < 1e-9);
         assert!((look.floating_label().get_scale() - 1.0).abs() < 1e-9);
         assert!((look.floating_label().get_top() - 6.0).abs() < 1e-6);
         let blink = look.caret().blink();
-        assert_eq!(blink.fade_cycle_duration, Duration::from_millis(1_000));
-        assert_eq!(blink.frame_interval, Duration::from_millis(16));
-        assert!(blink.min_opacity.abs() < 1e-6);
+        assert_eq!(blink.fade_cycle_duration(), Duration::from_millis(1_000));
+        assert_eq!(blink.frame_interval(), Duration::from_millis(16));
+        assert!(blink.min_opacity().abs() < 1e-6);
 
         let Fill::Paint(fill) = look.container().surface().fill() else {
             panic!("expected paint fill on text field container");
@@ -1649,8 +1649,8 @@ mod tests {
         assert_eq!(sidebar_style.default_min_row_height, Some(36.0));
         assert!(sidebar.has_backdrop() && sidebar.has_selected_row());
         assert!(!sidebar.has_section_card());
-        assert!((sidebar.metrics().one_line_row_height - 36.0).abs() < 1e-6);
-        assert!(sidebar.metrics().horizontal_inset < plain.metrics().horizontal_inset);
+        assert!((sidebar.metrics().one_line_row_height() - 36.0).abs() < 1e-6);
+        assert!(sidebar.metrics().horizontal_inset() < plain.metrics().horizontal_inset());
 
         let frame = Rect::new(0.0, 0.0, 280.0, 120.0);
         let sidebar_backdrop = layered_recorder(|r| {
@@ -1736,9 +1736,9 @@ mod tests {
             .collect();
         let frame = Rect::new(0.0, 0.0, 240.0, 48.0);
         for pair in looks.windows(2) {
-            assert!(pair[0].metrics().min_width < pair[1].metrics().min_width);
-            assert!(pair[0].metrics().min_height < pair[1].metrics().min_height);
-            assert!(pair[0].metrics().label_height < pair[1].metrics().label_height);
+            assert!(pair[0].metrics().min_width() < pair[1].metrics().min_width());
+            assert!(pair[0].metrics().min_height() < pair[1].metrics().min_height());
+            assert!(pair[0].metrics().label_height() < pair[1].metrics().label_height());
             assert!(pair[0].floating_label().get_top() < pair[1].floating_label().get_top());
             let font_a = pair[0]
                 .get_value()
