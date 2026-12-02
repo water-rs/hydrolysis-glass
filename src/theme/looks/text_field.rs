@@ -39,11 +39,8 @@ const SELECTION_ALPHA: f32 = 0.3;
 pub(super) const DISABLED_OPACITY: f32 = 0.5;
 /// The caret's blink: a full fade to nothing and back each second, redrawn
 /// every 16 ms (§8.6, Motion).
-const CARET_BLINK: TextCaretMotion = TextCaretMotion {
-    fade_cycle_duration: Duration::from_millis(1_000),
-    frame_interval: Duration::from_millis(16),
-    min_opacity: 0.0,
-};
+const CARET_BLINK: TextCaretMotion =
+    TextCaretMotion::new(Duration::from_millis(1_000), Duration::from_millis(16), 0.0);
 
 /// Control-size metrics and typography for a glass text field (§8.6, Geometry).
 #[derive(Clone, Copy)]
