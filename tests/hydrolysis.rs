@@ -1190,57 +1190,77 @@ fn reflected_split() -> AnyView {
     AnyView::new(hstack((blue, red)).spacing(0.0))
 }
 
-/// §8.2, Direction: a right-to-left switch is the left-to-right switch
-/// reflected about the window's centre line, off or on, at rest or held (a
-/// glass lens over the reflected backdrop), and a drag toward the trailing
-/// end switches it on whichever way that is.
-#[test]
-fn a_right_to_left_switch_is_the_mirror_of_a_left_to_right_one() {
+const fn switch_knob_x(on: bool) -> f32 {
+    // The knob's centre: 2 + 18.5 pt in from the track's end, 22 pt further
+    // on when on.
+    SWITCH_AT[0] + 20.5 + if on { 22.0 } else { 0.0 }
+}
+
+fn assert_rtl_switch_mirrors(on: bool, held: bool, name: &str) {
     use waterui::layout::LayoutDirection::{LeftToRight, RightToLeft};
 
     let width = SWITCH_WINDOW[0];
     let y = SWITCH_AT[1] + 14.0;
-    // The knob's centre: 2 + 18.5 pt in from the track's end, 22 pt further
-    // on when on.
-    let knob_x = |on: bool| SWITCH_AT[0] + 20.5 + if on { 22.0 } else { 0.0 };
+    let touch_x = switch_knob_x(on);
+    let render = |direction, backdrop: fn() -> AnyView, x: f32| {
+        let mut app = switch_app(
+            Appearance::Dark,
+            backdrop,
+            &Binding::container(on),
+            direction,
+            None,
+        );
+        app.settle();
+        if held {
+            app.touch_down(x, y);
+            app.advance(Duration::from_millis(600));
+            app.capture_now()
+        } else {
+            app.snapshot()
+        }
+    };
+    let ltr = render(LeftToRight, reflected_split, touch_x);
+    let rtl = render(
+        RightToLeft,
+        || backdrop_view(Backdrop::Split),
+        width - touch_x,
+    );
+    flipped(&ltr).save(&format!("switch_{name}_ltr_flipped"));
+    rtl.save(&format!("switch_{name}_rtl"));
+    assert_agrees(
+        &format!("right-to-left switch, {name}"),
+        &rtl,
+        &flipped(&ltr),
+    );
+}
 
-    for (on, held, name) in [
-        (false, false, "off"),
-        (true, false, "on"),
-        (false, true, "off_held"),
-        (true, true, "on_held"),
-    ] {
-        let render = |direction, backdrop: fn() -> AnyView, touch_x: f32| {
-            let mut app = switch_app(
-                Appearance::Dark,
-                backdrop,
-                &Binding::container(on),
-                direction,
-                None,
-            );
-            app.settle();
-            if held {
-                app.touch_down(touch_x, y);
-                app.advance(Duration::from_millis(600));
-                app.capture_now()
-            } else {
-                app.snapshot()
-            }
-        };
-        let ltr = render(LeftToRight, reflected_split, knob_x(on));
-        let rtl = render(
-            RightToLeft,
-            || backdrop_view(Backdrop::Split),
-            width - knob_x(on),
-        );
-        flipped(&ltr).save(&format!("switch_{name}_ltr_flipped"));
-        rtl.save(&format!("switch_{name}_rtl"));
-        assert_agrees(
-            &format!("right-to-left switch, {name}"),
-            &rtl,
-            &flipped(&ltr),
-        );
+/// §8.2, Direction: a right-to-left switch at rest is the left-to-right
+/// switch reflected about the window's centre line, off or on.
+#[test]
+fn a_right_to_left_switch_is_the_mirror_of_a_left_to_right_one() {
+    for (on, name) in [(false, "off"), (true, "on")] {
+        assert_rtl_switch_mirrors(on, false, name);
     }
+}
+
+/// §8.2, Direction: a held right-to-left switch renders the glass lens over
+/// the reflected backdrop matching the mirrored left-to-right switch.
+#[test]
+fn a_held_right_to_left_switch_is_the_mirror_of_a_left_to_right_one() {
+    for (on, name) in [(false, "off_held"), (true, "on_held")] {
+        assert_rtl_switch_mirrors(on, true, name);
+    }
+}
+
+/// §8.2, Direction: a drag toward the trailing end switches the switch on in
+/// either layout direction, while a drag toward the leading end leaves it off.
+#[test]
+fn a_drag_across_a_switch_tracks_its_layout_direction() {
+    use waterui::layout::LayoutDirection::{LeftToRight, RightToLeft};
+
+    let width = SWITCH_WINDOW[0];
+    let y = SWITCH_AT[1] + 14.0;
+    let rest_x = switch_knob_x(false);
 
     // A drag of 14 pt, past the 10 pt slop and past the half-way point of
     // the 22 pt travel, toward the trailing end turns the switch on; toward
@@ -1257,9 +1277,9 @@ fn a_right_to_left_switch_is_the_mirror_of_a_left_to_right_one() {
             );
             app.settle();
             let from = if direction == LeftToRight {
-                knob_x(false)
+                rest_x
             } else {
-                width - knob_x(false)
+                width - rest_x
             };
             app.touch_down(from, y);
             app.touch_move(f32::mul_add(sign, toward_on, from), y);
