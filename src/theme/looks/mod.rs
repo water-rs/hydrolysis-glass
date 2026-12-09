@@ -16,6 +16,7 @@ mod background;
 mod button;
 mod card;
 mod code;
+pub mod dialog;
 mod floating;
 #[cfg(waterui_feature = "list")]
 mod list;
@@ -53,6 +54,7 @@ pub(super) use background::look as glass_background;
 pub(super) use button::look as button;
 pub(super) use card::look as card;
 pub(super) use code::look as code;
+pub(super) use dialog::look as dialog;
 pub(super) use floating::look as floating;
 #[cfg(waterui_feature = "list")]
 pub(super) use list::look as list;
@@ -97,9 +99,8 @@ use cherenkov_record::kurbo::Size;
 use cherenkov_record::kurbo::{Rect, Vec2};
 use cherenkov_record::{Paint, WorkingColor};
 use hydrolysis_style::theme::{
-    BadgeLook, BadgeMetrics, Chrome, Custom, DialogLook, FocusIndicator, HitRegion, Motion,
-    PressFeedback, ScrollIndicatorLook, SheetLook, StateLayer, Surface as ChromeSurface,
-    Transition, ValueMotion,
+    BadgeLook, BadgeMetrics, Chrome, Custom, FocusIndicator, HitRegion, Motion, PressFeedback,
+    ScrollIndicatorLook, SheetLook, StateLayer, Surface as ChromeSurface, Transition, ValueMotion,
 };
 #[cfg(any(
     waterui_feature = "slider",
@@ -114,15 +115,13 @@ use hydrolysis_style::theme::{Driven, Inputs};
 use hydrolysis_style::theme::{TableLook, TableMetrics};
 use waterui_animation::animation::Animation;
 use waterui_interaction::interaction::InteractionState;
-use waterui_layout::Alignment;
-use waterui_layout::padding::EdgeInsets;
 use waterui_text::font::{Font, Footnote};
 
 use super::Glass;
 use super::button::{CANCEL_DISTANCE, MIN_HIT_SIDE, Spring};
 use super::chrome::{self, FOCUS_RING_GAP, FOCUS_RING_WIDTH, HOVER_ALPHA, PRESSED_ALPHA};
 use super::palette::{Rgba, alpha, working};
-use super::surfaces::{CONTAINER_CORNER_RADIUS, SHEET_CORNER_RADIUS};
+use super::surfaces::SHEET_CORNER_RADIUS;
 use super::{DRAG_DURATION, PRESS_DURATION};
 
 /// Default opacity applied to disabled button labels over the background.
@@ -347,19 +346,6 @@ pub(super) fn table(glass: &Glass) -> TableLook {
     )
 }
 
-/// Minimum width of a modal alert dialog card, in logical points.
-const DIALOG_MIN_WIDTH: f32 = 270.0;
-/// Maximum width of a modal alert dialog card, in logical points.
-const DIALOG_MAX_WIDTH: f32 = 440.0;
-/// Inner padding of a modal alert dialog card, in logical points.
-const DIALOG_CONTENT_PADDING: f32 = 20.0;
-/// Vertical spacing between dialog title, message, and actions, in logical points.
-const DIALOG_CONTENT_SPACING: f32 = 12.0;
-/// Extra vertical padding above the dialog action row, in logical points.
-const DIALOG_ACTIONS_TOP_PADDING: f32 = 8.0;
-/// Horizontal spacing between dialog action buttons, in logical points.
-const DIALOG_ACTIONS_SPACING: f32 = 8.0;
-
 /// Maximum width of a non-fullscreen modal sheet surface, in logical points.
 const SHEET_MAX_WIDTH: f32 = 640.0;
 /// Width of the modal sheet drag indicator pill, in logical points.
@@ -370,27 +356,6 @@ const SHEET_DRAG_HANDLE_HEIGHT: f32 = 5.0;
 const SHEET_DRAG_HANDLE_VERTICAL_PADDING: f32 = 8.0;
 /// Alpha of the modal sheet drag indicator pill relative to the muted foreground role.
 const SHEET_DRAG_HANDLE_OPACITY: f32 = 0.4;
-
-/// The look of a self-drawn modal dialog card.
-pub(super) fn dialog(glass: &Glass) -> DialogLook {
-    let palette = glass.palette;
-    DialogLook {
-        container_color: Glass::color(palette.surface),
-        title_color: Glass::color(palette.foreground),
-        message_color: Glass::color(palette.muted_foreground),
-        primary_action_color: Glass::color(palette.accent),
-        destructive_action_color: Glass::color(palette.error),
-        default_action_color: Glass::color(palette.foreground),
-        corner_radius: CONTAINER_CORNER_RADIUS,
-        content_padding: EdgeInsets::all(DIALOG_CONTENT_PADDING),
-        min_width: DIALOG_MIN_WIDTH,
-        max_width: DIALOG_MAX_WIDTH,
-        content_spacing: DIALOG_CONTENT_SPACING,
-        actions_top_padding: DIALOG_ACTIONS_TOP_PADDING,
-        actions_spacing: DIALOG_ACTIONS_SPACING,
-        actions_alignment: Alignment::Trailing,
-    }
-}
 
 /// The look of a self-drawn modal sheet surface.
 pub(super) fn sheet(glass: &Glass) -> SheetLook {

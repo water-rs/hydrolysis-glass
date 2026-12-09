@@ -2910,3 +2910,76 @@ fn control_size_scales_stepper_and_text_field_renders() {
         "text field must scale visually between ExtraSmall and Large"
     );
 }
+
+/// §8.15: modal alert dialog renders a centred floating glass card inside
+/// viewport margins with a prominent accent Cancel capsule on the left and a
+/// neutral bordered destructive capsule on the right, and exports verification
+/// renders in both light and dark appearance.
+#[test]
+fn modal_dialog_renders_floating_glass_card_with_equal_capsule_actions() {
+    use waterui_controls::dialog::{Dialog, DialogAction};
+
+    for (appearance, backdrop, suffix) in [
+        (Appearance::Light, Backdrop::White, "light"),
+        (Appearance::Dark, Backdrop::Black, "dark"),
+    ] {
+        let mut app = GlassApp::sized(
+            move || {
+                let presented = Binding::container(true);
+                backdrop_view(backdrop).dialog(
+                    Dialog::new(&presented, "Do you want to delete this Account?")
+                        .message("You cannot undo this action.")
+                        .action(DialogAction::destructive("Delete", || {}))
+                        .action(DialogAction::cancel("Cancel", || {})),
+                )
+            },
+            theme(appearance),
+            [390.0, 660.0],
+        );
+        app.settle();
+        let frame = app.snapshot();
+        let path = frame.save(&format!("dialog_confirm_{suffix}"));
+        assert!(path.exists(), "dialog export {suffix} must exist");
+
+        // Outer horizontal viewport margins show the dimming scrim, distinct
+        // from the brighter glass card interior near the centre.
+        let mid_y = frame.height / 2;
+        let left_margin = frame.pixels[(mid_y * frame.width + 12) as usize];
+        let right_margin = frame.pixels[(mid_y * frame.width + (frame.width - 13)) as usize];
+        let card_top_center =
+            frame.pixels[((mid_y - 160) * frame.width + frame.width / 2) as usize];
+        let margin_diff = (left_margin[0] - right_margin[0]).abs()
+            + (left_margin[1] - right_margin[1]).abs()
+            + (left_margin[2] - right_margin[2]).abs();
+        assert!(
+            margin_diff < 0.05,
+            "{suffix}: left and right viewport margins should match symmetrically (diff {margin_diff})"
+        );
+        let card_vs_margin = (card_top_center[0] - left_margin[0]).abs()
+            + (card_top_center[1] - left_margin[1]).abs()
+            + (card_top_center[2] - left_margin[2]).abs();
+        assert!(
+            card_vs_margin > 0.05,
+            "{suffix}: centred glass card must contrast with outer scrim margins (diff {card_vs_margin})"
+        );
+    }
+
+    // Three actions stack vertically at full card width.
+    let mut stacked_app = GlassApp::sized(
+        || {
+            let presented = Binding::container(true);
+            backdrop_view(Backdrop::White).dialog(
+                Dialog::new(&presented, "Save changes?")
+                    .message("Choose whether to keep or discard your edits.")
+                    .action(DialogAction::new("Save", || {}))
+                    .action(DialogAction::destructive("Discard", || {}))
+                    .action(DialogAction::cancel("Cancel", || {})),
+            )
+        },
+        theme(Appearance::Light),
+        [390.0, 660.0],
+    );
+    stacked_app.settle();
+    let stacked_path = stacked_app.snapshot().save("dialog_stacked_light");
+    assert!(stacked_path.exists(), "stacked dialog export must exist");
+}

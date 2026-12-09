@@ -2322,6 +2322,47 @@ separator visibility, backdrop, section cards, and selection chrome to
   (`state_layer` @ `0.10` light / `0.16` dark; `UnemphasizedSelection` @
   `0.10`) and translucent `Surface` @ `0.80` lifted drag pills [chosen].
 
+### 8.15 Modal dialogs
+
+A modal alert dialog floats centred over the dimming modal `Scrim` token (§8.10)
+as a compact regular-family glass card (§5.1) with concentric rounded corners,
+soft dual elevation shadows, leading-aligned headline and body copy, and
+equal-width capsule action buttons along its lower edge.
+
+**Reference.** Every value is [chosen].
+
+#### Geometry
+
+- **Container width and viewport margins.** Card width clamps to
+  `[256.0, 300.0]` pt inside `32.0` pt horizontal and `24.0` pt vertical
+  viewport margins (`viewport_padding`), keeping generous dimming scrim visible
+  around the card on compact viewports without clipping on `320` pt screens
+  [chosen].
+- **Concentric corners and inner padding.** Outer corner radius is `36.0` pt,
+  matching `22.0` pt capsule button end-cap radius (`44.0` pt button minimum
+  height) plus `14.0` pt side and bottom card inset (`content_padding =
+  (top: 22.0, leading: 14.0, bottom: 14.0, trailing: 14.0)` pt). The title and
+  supporting message receive an additional `8.0` pt horizontal inset
+  (`header_horizontal_inset`, `22.0` pt from the card edges), `8.0` pt vertical
+  spacing (`content_spacing`), and `16.0` pt extra gap above the action bar
+  (`actions_top_padding`, `24.0` pt total gap between body text and action
+  pills) [chosen].
+- **Action slot layout.** Up to `2` actions (`max_horizontal = 2`) share one
+  full-width horizontal row of equal-width slots separated by `10.0` pt
+  (`actions_spacing`), each at least `44.0` pt tall; `3` or more actions stack
+  vertically at full card width with the same `10.0` pt vertical gap [chosen].
+
+#### Surfaces, shadows, and action emphasis
+
+| Part | Presentation | Tag |
+|---|---|---|
+| Card surface | Regular-family glass backdrop (`RoundedRectangle(36.0)`), `Surface` colour fallback | chosen |
+| Elevation shadows | Key shadow `(0, 0, 0)` @ `0.14`, radius `28.0` pt, offset `y = 10.0` pt; ambient shadow `(0, 0, 0)` @ `0.05`, radius `6.0` pt, offset `y = 2.0` pt | chosen |
+| Title & message | `Foreground` (`Headline` title, `Body` supporting message) | chosen |
+| Emphasized primary action | `ButtonStyle::BorderedProminent` capsule with `AccentForeground` semibold label | chosen |
+| Destructive action | `ButtonStyle::Bordered` capsule with `Error` label; when paired with a `Cancel` action, `Cancel` takes the emphasized primary presentation (`emphasize_cancel_with_destructive = true`) | chosen |
+| Ordinary / secondary action | `ButtonStyle::Bordered` capsule with `Foreground` label | chosen |
+
 ## 9. Motion measurement and interaction dynamics
 
 This section specifies the black-box frame-capture measurement method used to
