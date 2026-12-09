@@ -527,11 +527,11 @@ impl GlassApp {
     /// a glass scene's motion is bounded by the press response, so an
     /// unsettled one means the mount never reached its resting frame.
     pub fn settle(&mut self) {
-        for _ in 0..SETTLE_FRAMES {
-            // Capture on each step so `HeadlessRuntime` flushes every frame
-            // and waits on async shader/filter compilation rather than
-            // advancing virtual time past deferred surfaces.
-            self.pump(true);
+        for step in 0..SETTLE_FRAMES {
+            // Capture on the first frame so `HeadlessRuntime` flushes and
+            // waits on async shader/filter compilation without reading back
+            // every intermediate animation frame on software rasterizers.
+            self.pump(step == 0);
             if self.runtime.is_settled() {
                 return;
             }
@@ -607,8 +607,12 @@ impl GlassApp {
     /// [`VIRTUAL_FRAME`].
     pub fn advance(&mut self, duration: Duration) {
         let end = self.at + duration;
+        let mut first = true;
         while self.at + VIRTUAL_FRAME <= end {
-            self.pump(true);
+            // Flush pending shaders on the first step after state/input changes,
+            // then tick remaining virtual frames without per-frame readback.
+            self.pump(first);
+            first = false;
         }
     }
 
