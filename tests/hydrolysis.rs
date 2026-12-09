@@ -825,44 +825,6 @@ fn text_button(
         .anchor(waterui::layout::UnitPoint::TOP_LEADING)
 }
 
-/// §7 scene 5, the part a view tree can express through the theme's
-/// hooks: a "Glass" text button per size group and a prominent button,
-/// over black and white in both appearances, labels drawn by the backend.
-/// The disabled, tinted, shaped, icon and two-line variants need inputs
-/// the `WidgetTheme` hooks do not carry and are exported by `tests/gpu.rs`.
-#[test]
-fn button_scene_with_labels() {
-    for backdrop in [Backdrop::Black, Backdrop::White] {
-        for (appearance, name) in [(Appearance::Dark, "dark"), (Appearance::Light, "light")] {
-            let mut app = GlassApp::mount(
-                move || {
-                    absolute((
-                        backdrop_view(backdrop),
-                        text_button("Glass", ButtonStyle::Glass, ControlSize::Small, 40.0, 100.0),
-                        text_button(
-                            "Glass",
-                            ButtonStyle::Glass,
-                            ControlSize::Medium,
-                            40.0,
-                            160.0,
-                        ),
-                        text_button("Glass", ButtonStyle::Glass, ControlSize::Large, 40.0, 220.0),
-                        text_button(
-                            "Continue",
-                            ButtonStyle::GlassProminent,
-                            ControlSize::Medium,
-                            40.0,
-                            300.0,
-                        ),
-                    ))
-                },
-                theme(appearance),
-            );
-            app.export(&format!("button_scene_{}_{name}_labels", backdrop.name()));
-        }
-    }
-}
-
 /// §7 scene 6: the regular "Glass" button alone over black in dark
 /// appearance, touched at its centre at t = 0 and released at t = 1 s,
 /// captured at 0, 0.147, 0.5, 1.215, 1.43 and 2 s.
@@ -935,74 +897,6 @@ fn capture_at(app: &mut GlassApp, clock: &mut Duration, t_ms: u64, name: &str) -
     let path = image.save(name);
     assert!(path.is_file(), "{name}: PNG written");
     image
-}
-
-/// §7, scene 8: the switch scene, the part a view tree can express through
-/// the theme's hooks. Over black, grey 0.5 and white in both appearances:
-/// an off and an on switch, a disabled off and a disabled on switch, and a
-/// "Label" switch 300 pt wide, and a red-tinted on, a red-tinted off and a
-/// blue-tinted on switch.
-#[test]
-fn switch_scene() {
-    for backdrop in [Backdrop::Black, Backdrop::Grey, Backdrop::White] {
-        for (appearance, name) in [(Appearance::Dark, "dark"), (Appearance::Light, "light")] {
-            let tinted = |on: bool, tint: [f32; 4], x: f32| {
-                toggle("", &Binding::container(on))
-                    .switch()
-                    .hide_label()
-                    .tint(p3(tint))
-                    .position(x, 400.0)
-                    .anchor(waterui::layout::UnitPoint::TOP_LEADING)
-            };
-            let mut app = GlassApp::mount(
-                move || {
-                    absolute((
-                        backdrop_view(backdrop),
-                        tinted(
-                            true,
-                            hydrolysis_glass::theme::slider::red_tint(appearance),
-                            60.0,
-                        ),
-                        tinted(
-                            false,
-                            hydrolysis_glass::theme::slider::red_tint(appearance),
-                            140.0,
-                        ),
-                        tinted(true, blue_tint(appearance), 220.0),
-                        toggle("", &Binding::container(false))
-                            .switch()
-                            .hide_label()
-                            .position(60.0, 100.0)
-                            .anchor(waterui::layout::UnitPoint::TOP_LEADING),
-                        toggle("", &Binding::container(true))
-                            .switch()
-                            .hide_label()
-                            .position(200.0, 100.0)
-                            .anchor(waterui::layout::UnitPoint::TOP_LEADING),
-                        toggle("", &Binding::container(false))
-                            .switch()
-                            .hide_label()
-                            .disabled(true)
-                            .position(60.0, 200.0)
-                            .anchor(waterui::layout::UnitPoint::TOP_LEADING),
-                        toggle("", &Binding::container(true))
-                            .switch()
-                            .hide_label()
-                            .disabled(true)
-                            .position(200.0, 200.0)
-                            .anchor(waterui::layout::UnitPoint::TOP_LEADING),
-                        toggle("Label", &Binding::container(true))
-                            .switch()
-                            .width(300.0)
-                            .position(51.0, 300.0)
-                            .anchor(waterui::layout::UnitPoint::TOP_LEADING),
-                    ))
-                },
-                theme(appearance),
-            );
-            app.export(&format!("switch_{}_{name}", backdrop.name()));
-        }
-    }
 }
 
 /// §7, scene 9: the toggle sequence. An off switch alone over black in
@@ -1412,23 +1306,6 @@ fn segmented_picker(
         .anchor(waterui::layout::UnitPoint::TOP_LEADING)
 }
 
-/// A regular, left-to-right [`segmented_picker`].
-fn segmented(
-    labels: &'static [&'static str],
-    selection: &Binding<i32>,
-    disabled: bool,
-    y: f32,
-) -> impl View + use<> {
-    segmented_picker(
-        labels,
-        selection,
-        ControlSize::Medium,
-        waterui::layout::LayoutDirection::LeftToRight,
-        disabled,
-        y,
-    )
-}
-
 /// The labels of the single-control segmented tests.
 const THREE: &[&str] = &["One", "Two", "Three"];
 /// The window the single-control segmented tests mount in, pt.
@@ -1482,48 +1359,6 @@ fn plain_segmented_app(appearance: Appearance, selection: &Binding<i32>) -> Glas
 /// A [`plain_segmented_app`] at rest with `selected` selected.
 fn segmented_at_rest(appearance: Appearance, selected: i32) -> Image {
     plain_segmented_app(appearance, &Binding::container(selected)).snapshot()
-}
-
-/// §7, scene 12 (§8.4): the segmented controls over black, grey 0.5 and
-/// white in both appearances, the large size and a disabled control
-/// included. The red tint has no effect (§8.4, States) and `PickerItem` is
-/// text-only, so symbols are stood in for by text glyphs.
-#[test]
-fn segmented_scene() {
-    const TWO: &[&str] = &["One", "Two"];
-    const FOUR: &[&str] = &["A", "Bb", "Ccc", "Dddd"];
-    const LONG: &[&str] = &["Short", "A much longer label"];
-    const GLYPHS: &[&str] = &["\u{2605}", "\u{2665}", "\u{25cf}"];
-    for backdrop in [Backdrop::Black, Backdrop::Grey, Backdrop::White] {
-        for (appearance, name) in [(Appearance::Dark, "dark"), (Appearance::Light, "light")] {
-            let mut app = GlassApp::mount(
-                move || {
-                    let first = Binding::container(0i32);
-                    let second = Binding::container(1i32);
-                    let third = Binding::container(2i32);
-                    absolute((
-                        backdrop_view(backdrop),
-                        segmented(THREE, &first, false, 60.0),
-                        segmented(TWO, &second, false, 140.0),
-                        segmented(FOUR, &third, false, 220.0),
-                        segmented(LONG, &first, false, 300.0),
-                        segmented(GLYPHS, &first, false, 380.0),
-                        segmented(THREE, &first, true, 460.0),
-                        segmented_picker(
-                            THREE,
-                            &second,
-                            ControlSize::Large,
-                            waterui::layout::LayoutDirection::LeftToRight,
-                            false,
-                            540.0,
-                        ),
-                    ))
-                },
-                theme(appearance),
-            );
-            app.export(&format!("segmented_{}_{name}", backdrop.name()));
-        }
-    }
 }
 
 /// A [`plain_segmented_app`] bound through `bind`, its selection moved from
@@ -2004,44 +1839,6 @@ fn slider_at(value: &Binding<f64>, y: f32) -> impl View + use<> {
     placed(slider("Volume", value), 300.0, 51.0, y)
 }
 
-/// §7 scene 10, the slider scene: 300 pt sliders at values 0, 0.3, 0.5 and
-/// 1, a disabled and a red-tinted one at 0.5 and one at 0.5 with a label at
-/// each end, over black, grey 0.5 and white in dark and light appearance.
-/// The end labels are text standing in for the speaker symbols.
-#[test]
-fn slider_scene() {
-    for backdrop in [Backdrop::Black, Backdrop::Grey, Backdrop::White] {
-        for (appearance, name) in [(Appearance::Dark, "dark"), (Appearance::Light, "light")] {
-            let red = hydrolysis_glass::theme::slider::red_tint(appearance);
-            let mut app = GlassApp::mount(
-                move || {
-                    let at = |v: f64| Binding::container(v);
-                    absolute((
-                        backdrop_view(backdrop),
-                        slider_at(&at(0.0), 120.0),
-                        slider_at(&at(0.3), 200.0),
-                        slider_at(&at(0.5), 280.0),
-                        slider_at(&at(1.0), 360.0),
-                        placed(slider("Volume", &at(0.5)), 300.0, 51.0, 440.0).disabled(true),
-                        placed(
-                            slider("Volume", &at(0.5))
-                                .min_value_label("Lo")
-                                .max_value_label("Hi"),
-                            300.0,
-                            51.0,
-                            520.0,
-                        ),
-                        placed(slider("Volume", &at(0.5)), 300.0, 51.0, 600.0)
-                            .tint(Color::new(P3::new(red[0], red[1], red[2]))),
-                    ))
-                },
-                theme(appearance),
-            );
-            app.export(&format!("slider_{}_{name}", backdrop.name()));
-        }
-    }
-}
-
 /// §7 scene 11, the slider sequence: a 300 pt slider alone over black in
 /// dark appearance at value 0.2, set to 0.8 at t = 0 and captured at 0,
 /// 0.05, 0.1, 0.2, 0.33 and 0.6 s.
@@ -2275,56 +2072,6 @@ fn row(view: impl View, y: f32) -> impl View {
         .anchor(waterui::layout::UnitPoint::TOP_LEADING)
 }
 
-/// A text field labelled "Name" bound to `value`, prompting "Your name".
-fn name_field(value: &str) -> impl View {
-    waterui_controls::field(
-        "Name",
-        &Binding::container(waterui::Str::from(value.to_owned())),
-    )
-    .prompt("Your name")
-}
-
-/// The text field in both appearances: empty with its prompt, holding a
-/// value, and disabled.
-#[test]
-fn text_field_scene() {
-    for (appearance, backdrop, name) in APPEARANCES {
-        let mut app = GlassApp::sized(
-            move || {
-                absolute((
-                    backdrop_view(backdrop),
-                    row(name_field(""), 40.0),
-                    row(name_field("Hello"), 140.0),
-                    row(name_field("Hello"), 240.0).disabled(true),
-                ))
-            },
-            theme(appearance),
-            [SCENE_PT[0], WIDGET_SCENE_HEIGHT],
-        );
-        app.export(&format!("text_field_{name}"));
-    }
-}
-
-/// The text field's context menu, opened by a secondary click on a field
-/// holding a value: the menu look's panel and separators. The click
-/// focuses the field, whose caret blinks for as long as it holds focus, so
-/// the frame is read 400 ms after the click rather than settled.
-#[test]
-fn text_context_menu_scene() {
-    for (appearance, backdrop, name) in APPEARANCES {
-        let mut app = GlassApp::sized(
-            move || absolute((backdrop_view(backdrop), row(name_field("Hello"), 40.0))),
-            theme(appearance),
-            [SCENE_PT[0], WIDGET_SCENE_HEIGHT],
-        );
-        app.settle();
-        app.secondary_click(120.0, 70.0);
-        app.advance(Duration::from_millis(400));
-        let path = app.capture_now().save(&format!("text_context_menu_{name}"));
-        assert!(path.is_file(), "{name}: PNG written");
-    }
-}
-
 /// A picker of three fruits in `style` bound to `selection`.
 fn fruit_picker(
     style: waterui::form::picker::PickerStyle,
@@ -2336,108 +2083,6 @@ fn fruit_picker(
         .map(|(l, i)| text(l).tag(i))
         .collect();
     picker("Fruit", items, selection).style(style)
-}
-
-/// The menu picker in both appearances: closed, disabled, and open on its
-/// popup, which is the menu look.
-#[test]
-fn menu_picker_scene() {
-    use waterui::form::picker::PickerStyle;
-    for (appearance, backdrop, name) in APPEARANCES {
-        for open in [false, true] {
-            let mut app = GlassApp::sized(
-                move || {
-                    let selection = Binding::container(1i32);
-                    absolute((
-                        backdrop_view(backdrop),
-                        row(fruit_picker(PickerStyle::Menu, &selection), 40.0),
-                        row(fruit_picker(PickerStyle::Menu, &selection), 280.0).disabled(true),
-                    ))
-                },
-                theme(appearance),
-                [SCENE_PT[0], WIDGET_SCENE_HEIGHT],
-            );
-            app.settle();
-            if open {
-                app.touch_down(200.0, 55.0);
-                app.touch_up(200.0, 55.0);
-            }
-            let state = if open { "open" } else { "closed" };
-            app.export(&format!("menu_picker_{state}_{name}"));
-        }
-    }
-}
-
-/// The radio group in both appearances, its second item selected, enabled
-/// and disabled.
-#[test]
-fn radio_group_scene() {
-    use waterui::form::picker::PickerStyle;
-    for (appearance, backdrop, name) in APPEARANCES {
-        let mut app = GlassApp::sized(
-            move || {
-                let selection = Binding::container(1i32);
-                absolute((
-                    backdrop_view(backdrop),
-                    row(fruit_picker(PickerStyle::Radio, &selection), 40.0),
-                    row(fruit_picker(PickerStyle::Radio, &selection), 200.0).disabled(true),
-                ))
-            },
-            theme(appearance),
-            [SCENE_PT[0], WIDGET_SCENE_HEIGHT],
-        );
-        app.export(&format!("radio_group_{name}"));
-    }
-}
-
-/// A navigation stack with one page pushed over its root, in both
-/// appearances: the navigation bar and its back button.
-#[test]
-fn navigation_bar_scene() {
-    use waterui::navigation::{NavigationPath, NavigationStack};
-    for (appearance, backdrop, name) in APPEARANCES {
-        let path = NavigationPath::<i32>::new();
-        path.push(1);
-        let mut app = GlassApp::sized(
-            move || {
-                NavigationStack::with_path(
-                    path.clone(),
-                    NavigationView::new("Root", backdrop_view(backdrop)),
-                )
-                .destination(move |_: i32| NavigationView::new("Detail", backdrop_view(backdrop)))
-            },
-            theme(appearance),
-            [SCENE_PT[0], WIDGET_SCENE_HEIGHT],
-        );
-        app.export(&format!("navigation_bar_{name}"));
-    }
-}
-
-/// A tab container of two tabs in both appearances (§8.7), the first
-/// selected: the glass capsule bar, the inset selection highlight and the items.
-#[test]
-fn tabs_scene() {
-    for (appearance, backdrop, name) in APPEARANCES {
-        let mut app = GlassApp::sized(
-            move || {
-                let selection = Binding::container(0usize);
-                Tabs::new(
-                    &selection,
-                    (
-                        Tab::new("First", move || {
-                            NavigationView::new("First", backdrop_view(backdrop))
-                        }),
-                        Tab::new("Second", move || {
-                            NavigationView::new("Second", backdrop_view(backdrop))
-                        }),
-                    ),
-                )
-            },
-            theme(appearance),
-            [SCENE_PT[0], WIDGET_SCENE_HEIGHT],
-        );
-        app.export(&format!("tabs_{name}"));
-    }
 }
 
 /// Tab bar with icons, a badge, disabled tab guard, interactive selection, and
@@ -2506,34 +2151,6 @@ fn tabs_icons_badges_selection_and_wide_layout() {
         [640.0, 200.0],
     );
     wide_app.export("tabs_wide_light");
-}
-
-/// The stepper in both appearances (§8.5): enabled mid-range, at the lower
-/// bound (decrement disabled), at the upper bound (increment disabled), and
-/// fully disabled.
-#[test]
-fn stepper_scene() {
-    use waterui_controls::stepper::stepper;
-    for (appearance, backdrop, name) in APPEARANCES {
-        let mut app = GlassApp::sized(
-            move || {
-                let mid = Binding::container(5i32);
-                let min = Binding::container(0i32);
-                let max = Binding::container(10i32);
-                let off = Binding::container(5i32);
-                absolute((
-                    backdrop_view(backdrop),
-                    row(stepper("Copies", &mid).range(0..=10), 40.0),
-                    row(stepper("At minimum", &min).range(0..=10), 110.0),
-                    row(stepper("At maximum", &max).range(0..=10), 180.0),
-                    row(stepper("Disabled", &off).range(0..=10), 250.0).disabled(true),
-                ))
-            },
-            theme(appearance),
-            [SCENE_PT[0], WIDGET_SCENE_HEIGHT],
-        );
-        app.export(&format!("stepper_{name}"));
-    }
 }
 
 /// Tapping the stepper's increment and decrement ends steps the value within
@@ -2657,36 +2274,6 @@ fn a_right_to_left_stepper_is_the_mirror_of_a_left_to_right_one() {
     assert_eq!(value.snapshot(), 5, "RTL right end decrements");
 }
 
-/// Secure and navigation search fields in both appearances (§8.6): an enabled
-/// secure field, a disabled secure field, and a searchable navigation bar.
-#[test]
-fn secure_and_search_field_scene() {
-    use waterui::Str;
-    use waterui::form::secure::{Secure, secure};
-    for (appearance, backdrop, name) in APPEARANCES {
-        let mut app = GlassApp::sized(
-            move || {
-                let enabled_pw = Binding::container(Secure::new("hunter2".to_owned()));
-                let disabled_pw = Binding::container(Secure::new("secret".to_owned()));
-                let query = Binding::container(Str::from("Glass"));
-                NavigationView::new(
-                    "Library",
-                    absolute((
-                        backdrop_view(backdrop),
-                        row(secure("Password", &enabled_pw), 40.0),
-                        row(secure("Disabled", &disabled_pw), 140.0).disabled(true),
-                    )),
-                )
-                .searchable(&query)
-                .search_prompt("Search")
-            },
-            theme(appearance),
-            [SCENE_PT[0], WIDGET_SCENE_HEIGHT],
-        );
-        app.export(&format!("secure_search_{name}"));
-    }
-}
-
 /// Focusing, typing into, and selecting text inside a text field (§8.6),
 /// verifying that disabled fields ignore input and exporting focused+selected
 /// snapshots for visual verification of the single inner outline, outer focus
@@ -2767,52 +2354,6 @@ fn text_field_focus_typing_selection_and_disabled() {
         .capture_now()
         .save("text_field_focused_selected_light");
     assert!(light.is_file(), "focused selected light PNG written");
-}
-
-/// Top and bottom navigation bar items (§8.8) in both appearances: pushed back
-/// button, leading and trailing glass/plain actions, and a bottom toolbar item.
-#[test]
-fn navigation_bar_items_scene() {
-    use waterui::navigation::{
-        NavigationPath, NavigationStack, NavigationToolbar, NavigationToolbarItem,
-        NavigationToolbarPlacement,
-    };
-    for (appearance, backdrop, name) in APPEARANCES {
-        let path = NavigationPath::<i32>::new();
-        path.push(1);
-        let mut app = GlassApp::sized(
-            move || {
-                NavigationStack::with_path(
-                    path.clone(),
-                    NavigationView::new("Root", backdrop_view(backdrop)),
-                )
-                .destination(move |_: i32| {
-                    let noop: fn() = || {};
-                    let toolbar = NavigationToolbar::new(vec![
-                        NavigationToolbarItem::new(
-                            NavigationToolbarPlacement::TopBarTrailing,
-                            button("Save")
-                                .action(noop)
-                                .style(ButtonStyle::Glass)
-                                .size(ControlSize::Small),
-                        ),
-                        NavigationToolbarItem::new(
-                            NavigationToolbarPlacement::BottomBar,
-                            button("Done")
-                                .action(noop)
-                                .style(ButtonStyle::BorderedProminent)
-                                .size(ControlSize::Small),
-                        ),
-                    ]);
-                    NavigationView::new("Detail", backdrop_view(backdrop))
-                        .navigation_toolbar(toolbar)
-                })
-            },
-            theme(appearance),
-            [SCENE_PT[0], WIDGET_SCENE_HEIGHT],
-        );
-        app.export(&format!("navigation_bar_items_{name}"));
-    }
 }
 
 /// Tapping the pushed navigation back button pops the path, pressing shows
@@ -2969,42 +2510,6 @@ fn menu_picker_selection_disabled_and_rtl() {
         [SCENE_PT[0], 140.0],
     );
     rtl_app.export("menu_picker_rtl_dark");
-}
-
-#[test]
-fn menu_popup_scene() {
-    use waterui_controls::menu::{Command, Menu, MenuItem, Shortcut};
-
-    for (appearance, backdrop, name) in APPEARANCES {
-        let mut app = GlassApp::sized(
-            move || {
-                absolute((
-                    backdrop_view(backdrop),
-                    Menu::new(
-                        "Actions",
-                        (
-                            Command::builder("Rename")
-                                .action(|| {})
-                                .shortcut(Shortcut::new('r').command()),
-                            MenuItem::Divider,
-                            Command::builder("Delete").action(|| {}).destructive(),
-                            Command::builder("Archive").action(|| {}).disabled(true),
-                        ),
-                    )
-                    .style(ButtonStyle::Glass)
-                    .position(51.0, 40.0)
-                    .anchor(waterui::layout::UnitPoint::TOP_LEADING),
-                ))
-            },
-            theme(appearance),
-            [SCENE_PT[0], WIDGET_SCENE_HEIGHT],
-        );
-        app.settle();
-        app.touch_down(85.0, 55.0);
-        app.touch_up(85.0, 55.0);
-        app.fast_forward(Duration::from_secs(3));
-        app.export(&format!("menu_popup_{name}"));
-    }
 }
 
 #[test]

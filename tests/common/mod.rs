@@ -107,8 +107,7 @@ impl Image {
         img
     }
 
-    /// Writes the scene PNG to `target/verification/<name>.png` (and to
-    /// `$WATERUI_TEST_ARTIFACTS_DIR/<suite>/<case>/<name>.png` when set).
+    /// Writes the scene PNG to `target/verification/<name>.png`.
     #[allow(
         clippy::cast_possible_truncation,
         clippy::cast_sign_loss,
@@ -138,51 +137,8 @@ impl Image {
             image::ExtendedColorType::Rgba8,
         )
         .expect("write png");
-        if let Some(artifacts_root) = std::env::var_os("WATERUI_TEST_ARTIFACTS_DIR") {
-            let artifact_path = PathBuf::from(artifacts_root).join(gallery_artifact_rel_path(name));
-            if let Some(parent) = artifact_path.parent() {
-                std::fs::create_dir_all(parent).expect("create artifact directory");
-            }
-            std::fs::copy(&path, &artifact_path).expect("copy verification png to artifacts dir");
-        }
         path
     }
-}
-
-fn gallery_artifact_rel_path(name: &str) -> PathBuf {
-    let (suite, case) = if name.starts_with("button_") {
-        ("controls", "button")
-    } else if name.starts_with("switch_") {
-        ("controls", "switch")
-    } else if name.starts_with("segmented_") {
-        ("controls", "segmented")
-    } else if name.starts_with("slider_") {
-        ("controls", "slider")
-    } else if name.starts_with("stepper_") {
-        ("controls", "stepper")
-    } else if name.starts_with("text_field_")
-        || name.starts_with("text_context_menu_")
-        || name.starts_with("secure_search_")
-    {
-        ("controls", "text_field")
-    } else if name.starts_with("menu_picker_") || name.starts_with("radio_group_") {
-        ("controls", "picker")
-    } else if name.starts_with("navigation_bar_")
-        || name.starts_with("tabs_")
-        || name.starts_with("tab_bar_")
-        || name.starts_with("bar_item")
-    {
-        ("navigation", "chrome")
-    } else if name.starts_with("material_")
-        || name.starts_with("glass_background_")
-        || name.starts_with("cast_shadow_")
-        || name.ends_with("_chrome_hydrolysis")
-    {
-        ("material", "hydrolysis")
-    } else {
-        ("material", "standalone")
-    };
-    PathBuf::from(suite).join(case).join(format!("{name}.png"))
 }
 
 pub const fn grey(v: f32) -> [f32; 4] {
@@ -572,7 +528,10 @@ impl GlassApp {
     /// unsettled one means the mount never reached its resting frame.
     pub fn settle(&mut self) {
         for _ in 0..SETTLE_FRAMES {
-            self.pump(false);
+            // Capture on each step so `HeadlessRuntime` flushes every frame
+            // and waits on async shader/filter compilation rather than
+            // advancing virtual time past deferred surfaces.
+            self.pump(true);
             if self.runtime.is_settled() {
                 return;
             }
@@ -645,11 +604,11 @@ impl GlassApp {
     }
 
     /// Advances virtual time by `duration`, pumping a frame per
-    /// [`VIRTUAL_FRAME`] without reading any back.
+    /// [`VIRTUAL_FRAME`].
     pub fn advance(&mut self, duration: Duration) {
         let end = self.at + duration;
         while self.at + VIRTUAL_FRAME <= end {
-            self.pump(false);
+            self.pump(true);
         }
     }
 
@@ -657,9 +616,9 @@ impl GlassApp {
     /// forward by `duration`, and pumps once more so steady-state scenes settle
     /// without rendering every intermediate frame on software rasterizers.
     pub fn fast_forward(&mut self, duration: Duration) {
-        self.pump(false);
+        self.pump(true);
         self.at += duration;
-        self.pump(false);
+        self.pump(true);
     }
 
     /// Reads the frame at the current virtual time back, without

@@ -1,0 +1,25 @@
+[package]
+name = "hydrolysis-glass-gallery"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+hydrolysis-glass = { path = "..", default-features = false }
+waterui-catalog = { git = "https://github.com/water-rs/waterui", branch = "main", default-features = false, features = [
+    "containers",
+    "controls",
+    "effects",
+    "graphics",
+    "media",
+    "presentation",
+    "primitives",
+    "structure",
+] }
+
+[lints]
+rust.missing_docs = "warn"
+rust.missing_debug_implementations = "warn"
+clippy.all = { level = "warn", priority = -1 }
+clippy.pedantic = { level = "warn", priority = -1 }
+clippy.nursery = { level = "warn", priority = -1 }
