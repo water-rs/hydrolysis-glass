@@ -6,6 +6,7 @@ on:
   pull_request:
     branches: ["**"]
 permissions:
+  actions: read
   contents: read
 
 concurrency:
@@ -166,6 +167,10 @@ jobs:
     needs: bump
     uses: water-rs/.github/.github/workflows/visual-gallery.yml@main
     with:
+      backend: hydrolysis
+      platform: linux
+      theme: glass
+      path: gallery
       artifact-name: hydrolysis-glass-gallery
 
   result:
