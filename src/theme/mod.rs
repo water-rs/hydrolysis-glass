@@ -1303,9 +1303,33 @@ mod tests {
 
             let dialog = g.dialog(&env);
             assert!(
-                (dialog.corner_radius - surfaces::CONTAINER_CORNER_RADIUS).abs() < f32::EPSILON
+                dialog.background_glass.is_some(),
+                "dialog card uses regular glass backdrop"
             );
-            assert!(dialog.min_width > 0.0 && dialog.max_width > dialog.min_width);
+            assert!((dialog.corner_radius - looks::dialog::CORNER_RADIUS).abs() < f32::EPSILON);
+            assert!((dialog.min_width - looks::dialog::MIN_WIDTH).abs() < f32::EPSILON);
+            assert!((dialog.max_width - looks::dialog::MAX_WIDTH).abs() < f32::EPSILON);
+            assert!(
+                (dialog.viewport_padding.leading() - looks::dialog::VIEWPORT_HORIZONTAL_PADDING)
+                    .abs()
+                    < f32::EPSILON
+            );
+            assert!(
+                (dialog.header_horizontal_inset - looks::dialog::HEADER_HORIZONTAL_INSET).abs()
+                    < f32::EPSILON
+            );
+            assert_eq!(dialog.primary_action_style, ButtonStyle::BorderedProminent);
+            assert_eq!(dialog.destructive_action_style, ButtonStyle::Bordered);
+            assert_eq!(dialog.default_action_style, ButtonStyle::Bordered);
+            assert!(dialog.emphasize_cancel_with_destructive);
+            assert_eq!(
+                dialog.actions_layout,
+                hydrolysis_style::theme::DialogActionsLayout::EqualSlots {
+                    max_horizontal: looks::dialog::MAX_HORIZONTAL_ACTIONS,
+                    button_min_height: looks::dialog::BUTTON_MIN_HEIGHT,
+                }
+            );
+            assert!(dialog.shadow_radius > 0.0 && dialog.ambient_shadow_radius > 0.0);
 
             // §8.10 sheet chrome metrics and grabber alpha (`0.60 * 0.40 = 0.24`).
             let sheet = g.sheet(&env);
