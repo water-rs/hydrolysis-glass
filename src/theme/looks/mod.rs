@@ -320,6 +320,52 @@ pub(super) fn stretch_along_axis(rect: Rect, velocity: Option<Vec2>, vertical: b
     Rect::from_center_size(rect.center(), stretched)
 }
 
+/// Asymptotic rubber-band curve (`limit * (x / (|x| + limit))`, unit slope at
+/// zero, saturating smoothly toward `±limit` pt).
+#[cfg(any(
+    waterui_feature = "toggle",
+    waterui_feature = "slider",
+    waterui_feature = "navigation"
+))]
+pub(super) fn rubber_band(offset: f64, limit: f64) -> f64 {
+    if limit <= 0.0 || offset.abs() <= 1e-6 {
+        return 0.0;
+    }
+    limit * (offset / (offset.abs() + limit))
+}
+
+/// Applies elastic rubber-band overscroll translation and subtle axis stretch
+/// (`±limit` pt asymptote, up to `+10%` stretch / `-5%` cross-axis squash) to
+/// `rect` when dragged past a control's travel bounds.
+#[cfg(any(
+    waterui_feature = "toggle",
+    waterui_feature = "slider",
+    waterui_feature = "navigation"
+))]
+pub(super) fn overscroll_rect(rect: Rect, overscroll: Vec2, limit: f64, vertical: bool) -> Rect {
+    let raw = if vertical { overscroll.y } else { overscroll.x };
+    let shift = rubber_band(raw, limit);
+    if shift.abs() <= 1e-6 {
+        return rect;
+    }
+    let ratio = (shift.abs() / limit).min(1.0);
+    let parallel = 0.10f64.mul_add(ratio, 1.0);
+    let perp = 1.0 / 0.50f64.mul_add(0.10 * ratio, 1.0);
+    let size = rect.size();
+    let stretched = if vertical {
+        Size::new(size.width * perp, size.height * parallel)
+    } else {
+        Size::new(size.width * parallel, size.height * perp)
+    };
+    let mut center = rect.center();
+    if vertical {
+        center.y += shift;
+    } else {
+        center.x += shift;
+    }
+    Rect::from_center_size(center, stretched)
+}
+
 /// The look of a backend-rendered table.
 #[cfg(waterui_feature = "table")]
 pub(super) fn table(glass: &Glass) -> TableLook {

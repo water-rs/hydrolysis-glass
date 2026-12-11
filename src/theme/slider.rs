@@ -43,12 +43,12 @@ pub const LABEL_GAP: f32 = SYMBOL_GAP + TRAVEL_INSET;
 /// Alpha of the unfilled track's white (dark) or black (light) fill
 /// **\[chosen\]**.
 pub const UNFILLED_ALPHA: f32 = 0.098;
-/// Alpha of the knob's shadow **\[chosen\]**.
-pub const SHADOW_ALPHA: f32 = 0.137;
+/// Alpha of the knob's shadow **[fitted: simulator]**.
+pub const SHADOW_ALPHA: f32 = 0.095;
 /// Standard deviation of the knob's shadow, pt **[fitted: simulator]**.
-pub const SHADOW_SIGMA: f64 = 5.2;
+pub const SHADOW_SIGMA: f64 = 4.66;
 /// Offset of the knob's shadow below the knob, pt **[fitted: simulator]**.
-pub const SHADOW_OFFSET: f64 = 1.2;
+pub const SHADOW_OFFSET: f64 = 2.38;
 /// Opacity of a disabled slider **[fitted: simulator]**.
 pub const DISABLED_OPACITY: f32 = 0.5;
 /// Growth of the knob's lens at full press: `1 + 0.60·p` (§1.4: `59.2 × 38.4 pt`).

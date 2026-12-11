@@ -1270,7 +1270,7 @@ simulator]. The knob travels 22 pt.
 |---|---|---|
 | knob | white, opaque | white, opaque |
 | off track | (235, 235, 245) at alpha 0.30 over the backdrop | (60, 60, 67) at alpha 0.30 over the backdrop |
-| on track | the tint, opaque; default accent (63, 143, 247) | the tint, opaque; default accent (59, 134, 247) |
+| on track | the tint, opaque; default Display P3 green (`[0.4066, 0.8080, 0.4038]`) | the tint, opaque; default Display P3 green (`[0.3954, 0.7694, 0.4000]`) |
 
 All entries are [chosen: the simulator's rendering, awaiting a device
 capture]. The off track blends in encoded space [fitted: simulator, the
@@ -1289,8 +1289,9 @@ light]. The on track rendered the same colour over every backdrop
 | disabled | as enabled, then the whole switch at opacity 0.5 | as enabled, at opacity 0.5 |
 | pressed | as at rest | grown glass lens (below) [chosen] |
 
-- **Tint.** The tint defaults to the theme's Display P3 accent colour,
-  (63, 143, 247) in dark appearance and (59, 134, 247) in light [measured].
+- **Tint.** The tint defaults to measured Display P3 green,
+  `[0.4066, 0.8080, 0.4038]` in dark appearance and `[0.3954, 0.7694, 0.4000]`
+  in light [measured].
   Alternate tints [chosen: simulator rendering]: red, (255, 66, 69) in dark
   appearance and (255, 56, 60) in light.
 - **Disabled.** The enabled switch is composited over the backdrop at
@@ -1354,12 +1355,16 @@ is held, which is the part of the switch that shows the material.
 - **Lens.** While pressed or dragged, the knob scales about its centre by
   `1 + 0.60·p`, to `59.2 × 38.4` pt held (`+5.2` pt overhang above and below the
   `28` pt track), and becomes a clear-family glass lens (§5.2) tuned for the
-  `28` pt track (`primary_shift = +16.0` pt, `primary_depth = 9.0` pt,
-  `rim_shift = -26.0` pt, `rim_depth = 3.0` pt, `rim_ramp = [-2.0, 0.0]` pt,
-  `rim_mix = 0.85`) with track rim reflection, dark exterior meniscus bands,
-  spectral edge dispersion, and anti-pinch affine velocity stretch
-  (`ε_v = 0.12 · tanh(|v_x| / 600.0)`), fading out its opaque white fill over
+  `28` pt track (`primary_shift = +12.0` pt, `primary_depth = 7.5` pt,
+  `rim_shift = -18.0` pt, `rim_depth = 3.0` pt, `rim_ramp = [-2.0, 0.0]` pt,
+  `rim_mix = 0.75`) with track rim reflection, spectral edge dispersion, and
+  anti-pinch affine velocity stretch (`ε_v = 0.12 · tanh(|v_x| / 600.0)`),
+  interpolating from a frosted resting endpoint (`blur_radius = 4.5` pt, white
+  wash alpha `0.42`) while fading out its opaque white fill over
   `smoothstep(0.05, 0.55, p)` [measured].
+- **Overscroll.** Dragging past either track end applies asymptotic rubber-band
+  translation `limit · (Δ / (|Δ| + limit))` with `limit = 9.0` pt and subtle
+  parallel stretch (`+10 %` parallel, `−5 %` cross-axis squash) [fitted].
 - **Tap.** A touch that ends in the hit region without having moved more
   than 10 pt toggles the value at touch-up, with the toggle motion above,
   while `p` returns to 0 [chosen].
@@ -1463,7 +1468,7 @@ mini through extra large [measured: simulator].
 | knob | white, opaque | white, opaque |
 | fill | the tint, opaque | the tint, opaque |
 | unfilled track | white at alpha 0.098 over the backdrop | black at alpha 0.098 over the backdrop |
-| knob shadow | black, alpha 0.137, Gaussian σ = 5.2 pt, offset 1.2 pt down | the same |
+| knob shadow | black, alpha 0.095, Gaussian σ = 4.66 pt, offset 2.38 pt down | the same |
 
 All entries are [chosen: the simulator's rendering, awaiting a device
 capture]. The tint defaults to the accent colour, (63, 143, 247) in dark
@@ -1474,12 +1479,12 @@ backdrop [measured: simulator].
   reproduces the rendered track over black, grey 0.5 and white within
   1 level: 25, 140, 255 in dark appearance and 0, 115, 230 in light].
 - **Shadow.** The shadow is the knob's capsule, blurred by a Gaussian of
-  σ = 5.2 pt, moved 1.2 pt down, filled black at alpha 0.137 and drawn
+  σ = 4.66 pt, moved 2.38 pt down, filled black at alpha 0.095 and drawn
   under the knob over the track and the backdrop; it is the same in both
   appearances [fitted: simulator, a separable Gaussian edge model through
-  the knob's centre reproduces the rendered shadow within 2.1 levels over
-  white and 1 level over grey 0.5 in both appearances: 241 at the knob's
-  top edge and 236 at its bottom edge over white].
+  the knob's centre reproduces the measured shadow profile (`−6..−1` levels
+  above, `−15..−4` levels below over `1..7` pt) with RMSE `0.59` levels over
+  white].
 
 #### States
 
@@ -1545,9 +1550,20 @@ is dragged, which is the part of the slider that shows the material.
   the track does nothing.
 - **Lens.** While pressed, the knob scales about its centre by
   `1 + 0.60·p`, to `59.2 × 38.4` pt held, and becomes a clear-family glass lens
-  (§5.2) over the track with rim reflection, spectral edge dispersion, and
+  (§5.2) with tightened peripheral bevel (`primary_shift = -11.0` pt,
+  `primary_depth = 7.5` pt, `rim_shift = +7.5` pt, `rim_depth = 4.5` pt,
+  `rim_mix = 0.50`) so the `6` pt track stays straight through the interior,
+  interpolating from a frosted resting endpoint (`blur_radius = 4.5` pt, white
+  wash alpha `0.42`) with rim reflection, spectral edge dispersion, and
   anti-pinch affine velocity stretch, fading its white fill and shadow along
   `smoothstep(0.05, 0.55, p)` [measured].
+- **Elastic overscroll and value indicator.** Dragging past either end of the
+  track rubber-bands the lens up to `±14.0` pt (`+10 %` parallel stretch /
+  `−5 %` cross-axis squash) and shifts the track itself up to `±4.5` pt with
+  `+1.5 %` longitudinal stretch (`−0.75 %` thickness compression) [fitted].
+  When a value indicator bubble is shown above the knob, it renders as a
+  continuous-corner regular-family glass capsule (§5.1) rather than an opaque
+  bordered card [chosen].
 - **Drag.** While pressed, the value follows the touch: it moves by the
   touch's horizontal offset divided by `W − 37`, clamped to [0, 1] and
   rounded to the step if there is one. `u` equals the value during the
