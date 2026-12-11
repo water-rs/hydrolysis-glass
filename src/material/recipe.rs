@@ -928,7 +928,7 @@ impl Recipe {
             rim_ramp: [-1.5, 0.0],
             rim_mix: 0.55,
             luminance_limit: 1.0,
-            grade: Grade::new(0.125, 1.08, 1.06),
+            grade: Grade::new(0.04, 1.04, 1.06),
             wash: [1.0; 3],
             wash_alpha: 0.0,
             grade_mix: 1.0,
@@ -954,9 +954,9 @@ impl Recipe {
             border_band_offset: 0.25,
             border_aperture: 75.0f32.to_radians(),
             border_colour_bias: -0.3,
-            cast_shift: [0.0, 8.0],
-            cast_falloff: 0.0,
-            cast_density: 0.0,
+            cast_shift: [0.0, 4.0],
+            cast_falloff: 6.0,
+            cast_density: 0.8,
             cast_gain: 0.1,
             channel_ceiling: 1.192,
             exterior_span: 1.533,
@@ -1305,7 +1305,7 @@ mod tests {
         for r in &c {
             assert_eq!(r.rim_ramp, [-1.5, 0.0]);
             assert_eq!(r.rim_mix, 0.55);
-            assert_eq!(r.grade, Grade::new(0.125, 1.08, 1.06));
+            assert_eq!(r.grade, Grade::new(0.04, 1.04, 1.06));
             assert_eq!(r.wash, [1.0; 3]);
             assert_eq!(r.wash_alpha, 0.0);
             assert_eq!(r.grade_mix, 1.0);
@@ -1322,8 +1322,9 @@ mod tests {
             assert_eq!(r.haze_mix, 0.0);
             assert_eq!(r.contour_shade_density, 0.0);
             assert_eq!(r.contour_shade_clip, 0.0);
-            assert_eq!(r.cast_density, 0.0);
-            assert_eq!(r.cast_falloff, 0.0);
+            assert_eq!(r.cast_shift, [0.0, 4.0]);
+            assert_eq!(r.cast_density, 0.8);
+            assert_eq!(r.cast_falloff, 6.0);
             assert_eq!(r.cast_gain, 0.1);
             assert_eq!(r.border_strength, 0.4);
             assert!((r.border_aperture - 75.0f32.to_radians()).abs() < 1e-6);

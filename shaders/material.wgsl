@@ -394,6 +394,14 @@ fn shadow_profile(q: f32) -> f32 {
     return falloff(4.0 * sat(0.17676 * q + 0.5) - 2.0);
 }
 
+// Hue-preserving channel ceiling: scales all channels uniformly when the peak
+// exceeds `limit` so saturated Display P3 primaries keep their chromaticity.
+fn apply_channel_ceiling(c: vec3<f32>, limit: f32) -> vec3<f32> {
+    let non_neg = max(c, vec3<f32>(0.0));
+    let peak = max(max(non_neg.r, non_neg.g), non_neg.b);
+    return select(non_neg, non_neg * (limit / peak), limit > 0.0 && peak > limit);
+}
+
 // The §4.12 two-light rim highlight plus the glow term — a second band of
 // the same form at the glow multipliers [chosen: §4.12 leaves the term's
 // form open]. This is the light the bands add, and `w` is 1 where the
@@ -517,9 +525,10 @@ fn cross_element_bleed(
     d_i: f32,
     n_i: vec2<f32>,
     c_i: vec3<f32>,
+    hdr_ceiling: f32,
 ) -> vec3<f32> {
     let count = min(arrayLength(&recipes), arrayLength(&elements));
-    let headroom = max(vec3<f32>(1.0) - c_i, vec3<f32>(0.0));
+    let headroom = max(vec3<f32>(hdr_ceiling) - c_i, vec3<f32>(0.0));
     let edge_decay = exp(min(d_i, 0.0) / 8.0);
     var bleed = vec3<f32>(0.0);
     for (var j = 0u; j < count; j += 1u) {
@@ -586,7 +595,7 @@ fn material_fragment(v: FullscreenOut) -> @location(0) vec4<f32> {
     let n = f.n / max(length(f.n), 1e-4);
     let h_lat = border_lateral(r, n);
     let h_base = select(0.0, 0.28, is_light_regular);
-    let ring_black = select(mix(h_base, 0.68, h_lat), 0.0, is_clear);
+    let ring_black = select(mix(h_base, 0.68, h_lat), mix(0.08, 0.44, h_lat), is_clear);
     let body_d = f.d + 0.40;
     let cov_body = sat(0.5 - body_d / fw);
     let cov_perim = sat(0.5 - (f.d - 0.20) / fw);
@@ -597,15 +606,18 @@ fn material_fragment(v: FullscreenOut) -> @location(0) vec4<f32> {
     if cov_body > 0.0 {
         let own_elem = elements[min(owner, arrayLength(&elements) - 1u)];
         var C = glass_body(r, own_elem.rect.zw, p, body_d, n, cov_body, uni.scene.z);
-        // §4.11: the per-channel ceiling, then the display peak.
-        C = clamp(C, vec3<f32>(0.0), vec3<f32>(min(r.cast_b.z, uni.misc.x)));
+        // §4.11: hue-preserving channel ceiling, then the display peak.
+        let ceiling = min(r.cast_b.z, uni.misc.x);
+        let hdr_ceiling = max(ceiling, 1.0);
+        C = apply_channel_ceiling(C, ceiling);
         // §4.12: the highlight sibling.
         // §4.13: the tint siblings; a flat tint (§8.1) lies under the
         // highlight, every other tint over it.
         // Each layer is computed once and laid over in either order, as
         // the engine's `backdrop_effect` does.
-        let k_mul = select(select(0.050, 0.125, is_light), 0.105, is_prominent);
-        let k_add = select(select(0.190, 0.000, is_light), 0.038, is_prominent);
+        let use_light_hl = is_light && !is_clear;
+        let k_mul = select(select(0.050, 0.125, use_light_hl), 0.105, is_prominent);
+        let k_add = select(select(0.190, 0.000, use_light_hl), 0.038, is_prominent);
         let raw_light = highlight_light(r, body_d, n, cov_body);
         let own_center = own_elem.rect.xy + own_elem.rect.zw * 0.5;
         let touch_pt = select(own_center, r.contour_misc.yz, r.contour_misc.w > 0.5);
@@ -625,10 +637,11 @@ fn material_fragment(v: FullscreenOut) -> @location(0) vec4<f32> {
         C = add_tint(lit, r.tint.rgb, select(tint, vec2<f32>(0.0), is_prominent));
         if phi > 0.0 {
             let c_sat = clamp(C, vec3<f32>(0.0), vec3<f32>(1.0));
-            let lift_room = max(vec3<f32>(1.0) - C, vec3<f32>(0.0));
+            let press_peak = min(max(r.cast_b.z, 1.308), max(uni.misc.x, 1.0));
+            let lift_room = max(vec3<f32>(press_peak) - C, vec3<f32>(0.0));
             C = C + phi * 0.22 * lift_room * (0.65 + 0.35 * c_sat);
         }
-        C = C + cross_element_bleed(owner, p, body_d, n, C);
+        C = C + cross_element_bleed(owner, p, body_d, n, C, hdr_ceiling);
         let c_lin = srgb_decode(C);
         if is_light_prominent {
             let a = cov_perim + (1.0 - cov_perim) * cast_alpha;

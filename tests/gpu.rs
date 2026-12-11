@@ -632,3 +632,71 @@ fn exterior_perimeter_ring_and_light_prominent_outer_stroke() {
         "light prominent outer pixel at d = +0.75 pt must stay clear of perimeter stroke: {p_out:?}"
     );
 }
+
+#[test]
+fn hue_preserving_channel_ceiling_keeps_display_p3_chromaticity() {
+    use hydrolysis_glass::material::geometry::Rect;
+
+    let mut h = Harness::new();
+    let shape = Shape::capsule(Rect::new(100.0, 200.0, 160.0, 44.0));
+    let elem = element(
+        shape,
+        Family::Regular,
+        Appearance::Dark,
+        Translucency::default(),
+    );
+
+    let mut sdr_scene = Scene::new(SCENE_PT, PX_PER_PT, vec![Group::single(elem)]);
+    sdr_scene.display_peak = 1.0;
+    let mut hdr_scene = Scene::new(SCENE_PT, PX_PER_PT, vec![Group::single(elem)]);
+    hdr_scene.display_peak = 2.0;
+
+    let sdr_img = h.render(Backdrop::Split, &sdr_scene);
+    let hdr_img = h.render(Backdrop::Split, &hdr_scene);
+
+    // Probe inside the red half of Backdrop::Split (x < 201 pt) where Dark Regular
+    // grade pushes red past 1.0 so the SDR ceiling engages.
+    let sdr = sample_pt(&sdr_img, 140.0, 222.0);
+    let hdr = sample_pt(&hdr_img, 140.0, 222.0);
+    assert!(
+        hdr[0] > 1.02,
+        "HDR Dark Regular glass over vivid Display P3 red must exceed SDR 1.0 (got {hdr:?})"
+    );
+    let sdr_gr = sdr[1] / sdr[0];
+    let hdr_gr = hdr[1] / hdr[0];
+    assert!(
+        (sdr_gr - hdr_gr).abs() < 0.015,
+        "hue-preserving ceiling must keep Display P3 G/R chromaticity ratio across SDR ({sdr:?}, G/R={sdr_gr:.4}) and HDR ({hdr:?}, G/R={hdr_gr:.4})"
+    );
+}
+
+#[test]
+fn hdr_press_lift_exceeds_sdr_peak_on_bright_glass() {
+    use hydrolysis_glass::material::geometry::Rect;
+
+    let mut h = Harness::new();
+    let bounds = Rect::new(100.0, 200.0, 160.0, 44.0);
+    let idle_elem = element(
+        Shape::capsule(bounds),
+        Family::Regular,
+        Appearance::Light,
+        Translucency::default(),
+    );
+    let mut pressed_elem = idle_elem;
+    pressed_elem.recipe = pressed_elem.recipe.with_press(1.0, Some([180.0, 222.0]));
+
+    let mut idle_scene = Scene::new(SCENE_PT, PX_PER_PT, vec![Group::single(idle_elem)]);
+    idle_scene.display_peak = 2.0;
+    let mut pressed_scene = Scene::new(SCENE_PT, PX_PER_PT, vec![Group::single(pressed_elem)]);
+    pressed_scene.display_peak = 2.0;
+
+    let idle_img = h.render(Backdrop::White, &idle_scene);
+    let pressed_img = h.render(Backdrop::White, &pressed_scene);
+
+    let idle_center = sample_pt(&idle_img, 180.0, 222.0);
+    let pressed_center = sample_pt(&pressed_img, 180.0, 222.0);
+    assert!(
+        pressed_center[0] > 1.005 && pressed_center[0] > idle_center[0] + 0.01,
+        "HDR press lift on bright Light glass must lift interior past SDR 1.0: idle {idle_center:?} -> pressed {pressed_center:?}"
+    );
+}

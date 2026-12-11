@@ -6,10 +6,11 @@ use core::time::Duration;
 use hydrolysis_style::theme::SnackbarLook;
 use waterui_animation::animation::Animation;
 use waterui_controls::theme::color::{Accent, Foreground, Surface};
-use waterui_graphics::color::Color;
 use waterui_layout::padding::EdgeInsets;
 use waterui_shape::background::Glass as GlassBackground;
 use waterui_text::font::{Body, Font, Headline};
+
+use super::super::Glass;
 
 const HORIZONTAL_PADDING: f32 = 20.0;
 const VERTICAL_PADDING: f32 = 14.0;
@@ -48,10 +49,10 @@ pub(in super::super) fn look() -> SnackbarLook {
         stack_gap: STACK_GAP,
         corner_radius: CORNER_RADIUS,
         background_glass: Some(GlassBackground::regular()),
-        shadow_color: Color::srgb(0, 0, 0).with_opacity(0.18),
+        shadow_color: Glass::color([0.0, 0.0, 0.0, 0.18]),
         shadow_radius: 18.0,
         shadow_offset_y: 6.0,
-        ambient_shadow_color: Color::srgb(0, 0, 0).with_opacity(0.06),
+        ambient_shadow_color: Glass::color([0.0, 0.0, 0.0, 0.06]),
         ambient_shadow_radius: 2.0,
         ambient_shadow_offset_y: 1.0,
         motion_offset_y: MOTION_OFFSET_Y,
