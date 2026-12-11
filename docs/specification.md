@@ -2058,12 +2058,14 @@ context menus (including text-field context menus). For anchored overlay
 presentations, the panel covers the triggering anchor (`cover_trigger`,
 top-aligned and horizontally centred on the trigger) [measured] and morphs
 as a single continuous-corner regular-family glass surface (easing its corner
-radius from the pill capsule `max_r = 0.5 · min(w, h)` down to `r_1 = 26.0` pt
+radius from the pill capsule `max_r = 0.5 · min(w, h)` to `r_1 = 34.0` pt
 across `smoothstep(0.35, 1.0, q)` and updating its size law `m(t) = min(w(t), h(t))`
-each frame) [measured] driven by anisotropic springs: horizontal `T_r = 0.286` s,
-`ζ = 0.760` and vertical `T_r = 0.311` s, `ζ = 0.333` (~34% vertical overshoot)
-on present; horizontal `T_r = 0.624` s, `ζ = 0.619` (~14% pinch) and vertical
-`T_r = 0.807` s, `ζ = 0.756` (~45 ms vertical lag) on dismiss [fitted]. The
+each frame) [measured] driven by anisotropic springs: horizontal `T_r = 0.350` s,
+`ζ = 0.700` (`~4.6%` overshoot) and vertical `T_r = 0.304` s, `ζ = 0.600`
+(`~9.5%` vertical overshoot) on present; horizontal `T_r = 0.160` s,
+`ζ = 0.850` and vertical `T_r = 0.240` s, `ζ = 0.950` (snappy horizontal
+contraction ahead of vertical collapse for a teardrop silhouette) on dismiss
+[fitted]. The
 trigger's own chrome hands off immediately (`[0.0, 0.0]`) [measured], its label
 fades across `[0.55, 0.96]` on present and re-emerges across `[0.90, 1.0]` on
 dismiss [fitted], and menu content reveals clipped to the interpolated rounded
@@ -2080,10 +2082,10 @@ and colours below are [chosen].
 
 #### Geometry
 
-- **Panel.** A rounded rectangle with `14` pt circular corners, a `0.5` pt
-  outline border and a cast shadow of blur `24` pt offset `(0, 8)` pt; a
-  pop-up window reserves the elevation extent `3 × 24 + 8 = 80` pt on
-  every side [chosen].
+- **Panel.** A continuous-corner rounded rectangle with `34` pt corners, a
+  `0.5` pt outline border and a cast shadow of blur `24` pt offset `(0, 8)` pt;
+  a pop-up window reserves the elevation extent `3 × 24 + 8 = 80` pt on every
+  side [measured / chosen].
 - **Width and padding.** Width is clamped to `[250, 280]` pt, estimated at
   `8` pt per character before text layout and widened by `12` pt plus the
   widest shortcut hint when commands carry hints; the panel insets rows by
@@ -2093,9 +2095,9 @@ and colours below are [chosen].
   with `20` pt horizontal text inset; each divider row is
   `2 × 8 + 0.5 = 16.5` pt tall with a `0.5` pt hairline centred vertically
   and `20` pt horizontal inset [measured].
-- **Selected picker row.** Draws a `4` pt inset highlight rounded
-  rectangle of corner radius `8` pt behind the selected item's label
-  [chosen].
+- **Selected and highlighted rows.** Both selected picker rows and hovered or
+  pressed command rows draw an inset continuous full-capsule highlight inset
+  `8` pt horizontally and `2` pt vertically inside the row bounds [measured].
 - **Menu picker field.** Uses the §8.6 field container (`10` pt circular
   corners, minimum `120 × 36` pt, `12` pt horizontal and `8` pt vertical
   insets, `8` pt label-to-value spacing) and reserves `24` pt inside the
@@ -2119,10 +2121,11 @@ and colours below are [chosen].
 
 #### States
 
-- **Menu rows.** Command and submenu rows sit on a clear square surface
-  (`0` pt corner radius) wearing the theme's foreground-tinted state layer
-  (`0.06` hover/focus, `0.12` press with press tint, tint focus indicator);
-  disabled rows take disabled foreground and ignore taps [chosen].
+- **Menu rows.** Command and submenu rows sit on a clear surface wearing the
+  theme's foreground-tinted state layer (`0.06` hover/focus, `0.12` press with
+  press tint, tint focus indicator) clipped to the `8 × 2` pt inset continuous
+  full-capsule row highlight; disabled rows take disabled foreground and ignore
+  taps [measured / chosen].
 - **Menu picker field.** Enabled, hovered, pressed and focused states
   follow §8.6 (`0.06` hover/focus, `0.12` press, `1.5` pt inner accent
   outline and `2` pt outer focus ring). While disabled, the container fill,
@@ -2470,7 +2473,7 @@ dynamic channel:
 |---|---|---|
 | **Press** (`PRESS_RATE`) | Press-down spring `T_r = 0.223 s, ζ = 0.650` (`ω0 = 28.2 rad/s, k = 795, c = 36.7`); release spring `T_r = 0.398 s, ζ = 0.385` (`ω0 = 15.8 rad/s, k = 250, c = 12.2`). Applied to button growth (`1 + 0.245·p`, half-axis cap `10.0 pt`), lens growth (§8.2–§8.3 `1 + 0.60·p`, §8.4 `1 + 0.15·p`, §8.7 `+36 % / +28 %`), and press illumination (§8.1). Bare interactive material growth is `1.000` (§5.5). | **fitted** (48/60 fps press captures, residual `< 1.1 %`); hover/focus fade `PRESS_DURATION = 201 ms` (`ease_out`, matching `0.22`/frame at 60 Hz) is **not observable** on touch-only captures → **chosen**. |
 | **Drag** (`DRAG_RATE`) | Active jelly drag spring `T_r = 0.340 s, ζ = 0.600` (`ω0 = 18.5 rad/s, k = 341, c = 22.2`); release snap-back spring `T_r = 0.349 s, ζ = 0.450` (`ω0 = 18.0 rad/s, k = 324, c = 16.2`, `~20 %` opposite-axis rebound). Rubber-band lag `t_target = u_hat · min(12, ||Δ||·24 / (||Δ|| + 24))` pt; target area-preserving strain `ε_target = min(0.16, 0.14·tanh(||Δ||/48) + 0.12·tanh(||v||/600))` (`λ_par ∈ [0.86, 1.16]`, `λ_perp = 1 / λ_par`); anti-pinch affine lens velocity stretch `ε_v = 0.12·tanh(|v_axis|/600)` (`w_eff = w·(1 + ε_v)`, `h_eff = h/(1 + 0.65·ε_v)`). | **fitted** (60 fps button drag, slider drag, and tab glide captures); non-spring fallback `DRAG_DURATION = 152 ms` (`0.28`/frame at 60 Hz) is **chosen**. |
-| **Shape / corner morph** (`MORPH_RATE`) | Trigger-to-popover morph (§8.9): open width `T_r = 0.286 s, ζ = 0.760`, open height `T_r = 0.311 s, ζ = 0.333` (`+34.2 %` overshoot), open corner radius `T_r = 0.311 s, ζ = 0.750` with unified smooth-min bridge `k_morph(t) = 32·sin(π·q)` pt; dismiss width `T_r = 0.624 s, ζ = 0.619` (`−14.2 %` pinch), dismiss height `T_r = 0.807 s, ζ = 0.756` (`~45 ms` lag). Standalone container member corner-radius morphing (`Member::controls.radii`) uses critically damped `T_r = 0.299 s, ζ = 1.000` (`ω0 = 21.0 rad/s`). | Popover morph **fitted** (60 fps menu open/dismiss captures); standalone non-popover corner-radius morph is **not observable** → **chosen**. |
+| **Shape / corner morph** (`MORPH_RATE`) | Trigger-to-popover morph (§8.9): open width `T_r = 0.350 s, ζ = 0.700` (`+4.6 %` overshoot), open height `T_r = 0.304 s, ζ = 0.600` (`+9.5 %` overshoot), open corner radius `T_r = 0.311 s, ζ = 0.750` (target `34.0 pt` continuous) with unified smooth-min bridge `k_morph(t) = 32·sin(π·q)` pt; dismiss width `T_r = 0.160 s, ζ = 0.850`, dismiss height `T_r = 0.240 s, ζ = 0.950` (snappy teardrop collapse). Standalone container member corner-radius morphing (`Member::controls.radii`) uses critically damped `T_r = 0.299 s, ζ = 1.000` (`ω0 = 21.0 rad/s`). | Popover morph **fitted** (60 fps menu open/dismiss captures); standalone non-popover corner-radius morph is **not observable** → **chosen**. |
 | **Container neighbour attraction & merge smoothing** | Neighbour lean `û · min(18·(1 − dist/140)², 0.5·max(gap − 6, 0))` pt (`ATTRACTION_RADIUS = 140 pt`, `ATTRACTION_PEAK = 18 pt`, `ATTRACTION_GAP_MARGIN = 6 pt`, `ATTRACTION_GAP_FRACTION = 0.5`); active drag smoothing gain `DRAG_SMOOTHING_GAIN = 0.2` (growing container smoothing `30 → 36 pt`). | **not observable** in single-control captures → **chosen**. |
 
 ### 9.3 Control spring reference table
@@ -2488,10 +2491,10 @@ All unit-mass analytical springs used across §8 and `src/dynamics.rs`:
 | `SEGMENTED_PILL` / tab glide | `0.400` | `15.7` | `0.850` | `246` | `26.7` | fitted |
 | `JELLY_DRAG_ACTIVE` | `0.340` | `18.5` | `0.600` | `341` | `22.2` | fitted |
 | `JELLY_DRAG_RELEASE` | `0.349` | `18.0` | `0.450` | `324` | `16.2` | fitted |
-| `POPOVER_PRESENT` (horiz) | `0.286` | `22.0` | `0.760` | `484` | `33.4` | fitted |
-| `POPOVER_PRESENT_VERTICAL` | `0.311` | `20.2` | `0.333` | `408` | `13.5` | fitted |
-| `POPOVER_DISMISS` (horiz) | `0.624` | `10.1` | `0.619` | `101` | `12.5` | fitted |
-| `POPOVER_DISMISS_VERTICAL` | `0.807` | `7.8` | `0.756` | `61` | `11.8` | fitted |
+| `POPOVER_PRESENT` (horiz) | `0.350` | `18.0` | `0.700` | `322` | `25.1` | fitted |
+| `POPOVER_PRESENT_VERTICAL` | `0.304` | `20.7` | `0.600` | `427` | `24.8` | fitted |
+| `POPOVER_DISMISS` (horiz) | `0.160` | `39.3` | `0.850` | `1542` | `66.8` | fitted |
+| `POPOVER_DISMISS_VERTICAL` | `0.240` | `26.2` | `0.950` | `685` | `49.7` | fitted |
 | `SHEET_PRESENT` | `0.400` | `15.7` | `0.850` | `247` | `26.7` | chosen |
 | `SHEET_DISMISS` | `0.350` | `18.0` | `1.000` | `322` | `35.9` | chosen |
 | `SHEET_DETENT` | `0.380` | `16.5` | `0.850` | `273` | `28.1` | chosen |

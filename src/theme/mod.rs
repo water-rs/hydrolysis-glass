@@ -1109,7 +1109,7 @@ mod tests {
         assert_eq!(motion.trigger_opacity_window, Some((0.55, 0.96)));
         assert_eq!(motion.dismiss_trigger_opacity_window, Some((0.90, 1.0)));
         assert_eq!(motion.trigger_chrome_opacity_window, Some((0.0, 0.0)));
-        assert_eq!(motion.surface_corner_radius, Some(26.0));
+        assert_eq!(motion.surface_corner_radius, Some(34.0));
         assert!(motion.cover_trigger);
         assert!(look.has_presentation_panel());
         let sample = hydrolysis_style::theme::MenuPresentationSample::at_rest(
