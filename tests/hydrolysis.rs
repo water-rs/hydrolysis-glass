@@ -2912,9 +2912,10 @@ fn control_size_scales_stepper_and_text_field_renders() {
 }
 
 /// §8.15: modal alert dialog renders a centred floating glass card inside
-/// viewport margins with a prominent accent Cancel capsule on the left and a
-/// neutral bordered destructive capsule on the right, and exports verification
-/// renders in both light and dark appearance.
+/// viewport margins with equal-width `48 pt` capsule actions across destructive
+/// confirmation, title-only, stacked 3-action, and multi-line scenes, and
+/// exports 3x verification renders at `402 × 874 pt` matching the §7 reference
+/// viewport.
 #[test]
 fn modal_dialog_renders_floating_glass_card_with_equal_capsule_actions() {
     use waterui_controls::dialog::{Dialog, DialogAction};
@@ -2934,7 +2935,7 @@ fn modal_dialog_renders_floating_glass_card_with_equal_capsule_actions() {
                 )
             },
             theme(appearance),
-            [390.0, 660.0],
+            SCENE_PT,
         );
         app.settle();
         let frame = app.snapshot();
@@ -2942,7 +2943,7 @@ fn modal_dialog_renders_floating_glass_card_with_equal_capsule_actions() {
         assert!(path.exists(), "dialog export {suffix} must exist");
 
         // Outer horizontal viewport margins show the dimming scrim, distinct
-        // from the brighter glass card interior near the centre.
+        // from the glass card interior near the centre.
         let mid_y = frame.height / 2;
         let left_margin = frame.pixels[(mid_y * frame.width + 12) as usize];
         let right_margin = frame.pixels[(mid_y * frame.width + (frame.width - 13)) as usize];
@@ -2964,6 +2965,27 @@ fn modal_dialog_renders_floating_glass_card_with_equal_capsule_actions() {
         );
     }
 
+    // Title-only dialog (centred regular title, no supporting message).
+    let mut title_only = GlassApp::sized(
+        || {
+            let presented = Binding::container(true);
+            backdrop_view(Backdrop::White).dialog(
+                Dialog::new(&presented, "Delete this file?")
+                    .action(DialogAction::destructive("Delete", || {}))
+                    .action(DialogAction::cancel("Cancel", || {})),
+            )
+        },
+        theme(Appearance::Light),
+        SCENE_PT,
+    );
+    title_only.settle();
+    assert!(
+        title_only
+            .snapshot()
+            .save("dialog_title_only_light")
+            .exists()
+    );
+
     // Three actions stack vertically at full card width.
     let mut stacked_app = GlassApp::sized(
         || {
@@ -2977,9 +2999,31 @@ fn modal_dialog_renders_floating_glass_card_with_equal_capsule_actions() {
             )
         },
         theme(Appearance::Light),
-        [390.0, 660.0],
+        SCENE_PT,
     );
     stacked_app.settle();
     let stacked_path = stacked_app.snapshot().save("dialog_stacked_light");
     assert!(stacked_path.exists(), "stacked dialog export must exist");
+
+    // Multi-line title and message copy.
+    let mut long_copy = GlassApp::sized(
+        || {
+            let presented = Binding::container(true);
+            backdrop_view(Backdrop::White).dialog(
+                Dialog::new(
+                    &presented,
+                    "Sync changes across all connected devices right now?",
+                )
+                .message(
+                    "Existing local drafts will be merged with the latest remote revision before publishing.",
+                )
+                .action(DialogAction::new("Sync", || {}))
+                .action(DialogAction::cancel("Cancel", || {})),
+            )
+        },
+        theme(Appearance::Light),
+        SCENE_PT,
+    );
+    long_copy.settle();
+    assert!(long_copy.snapshot().save("dialog_long_copy_light").exists());
 }

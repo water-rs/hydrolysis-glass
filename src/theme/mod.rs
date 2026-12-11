@@ -1329,7 +1329,9 @@ mod tests {
                     button_min_height: looks::dialog::BUTTON_MIN_HEIGHT,
                 }
             );
-            assert!(dialog.shadow_radius > 0.0 && dialog.ambient_shadow_radius > 0.0);
+            assert!(dialog.center_title_only);
+            assert!(dialog.title_only_font.is_some());
+            assert!(dialog.shadow_radius > 0.0);
 
             // §8.10 sheet chrome metrics and grabber alpha (`0.60 * 0.40 = 0.24`).
             let sheet = g.sheet(&env);
