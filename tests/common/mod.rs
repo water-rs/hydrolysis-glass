@@ -107,16 +107,19 @@ impl Image {
         img
     }
 
-    /// Writes the scene PNG to `target/verification/<name>.png`.
+    /// Writes the scene PNG to the verification output directory
+    /// (`HYDROLYSIS_GLASS_VERIFICATION_DIR`, or `<temp_dir>/hydrolysis-glass-verification`).
     #[allow(
         clippy::cast_possible_truncation,
         clippy::cast_sign_loss,
         reason = "channel values are clamped to [0, 1] before encoding to u8"
     )]
     pub fn save(&self, name: &str) -> PathBuf {
-        let mut dir = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
-        dir.push("target/verification");
-        std::fs::create_dir_all(&dir).ok();
+        let dir = std::env::var_os("HYDROLYSIS_GLASS_VERIFICATION_DIR").map_or_else(
+            || std::env::temp_dir().join("hydrolysis-glass-verification"),
+            PathBuf::from,
+        );
+        std::fs::create_dir_all(&dir).expect("create verification output dir");
         let mut bytes = Vec::with_capacity(self.pixels.len() * 4);
         for p in &self.pixels {
             for c in p {
