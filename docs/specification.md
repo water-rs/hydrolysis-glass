@@ -2332,44 +2332,64 @@ separator visibility, backdrop, section cards, and selection chrome to
 
 ### 8.15 Modal dialogs
 
-A modal alert dialog floats centred over the dimming modal `Scrim` token (§8.10)
-as a compact regular-family glass card (§5.1) with concentric rounded corners,
-soft dual elevation shadows, leading-aligned headline and body copy, and
-equal-width capsule action buttons along its lower edge.
+A modal alert dialog floats centred over a dimming modal backdrop as a compact
+regular-family glass card (§5.1) with large rounded corners, a soft outer cast
+shadow, leading-aligned headline and secondary-tone body copy (or a centred
+regular-weight title when no supporting message is present), and equal-width
+`48.0` pt capsule action buttons along its lower edge.
 
-**Reference.** Every value is [chosen].
+**Reference.** Card geometry, corner profile, typography metrics, scrim
+opacities, button slot heights and spacing, and cast-shadow falloff are
+**[measured]** / **[fitted]** from `3 px/pt` captures across `390 × 844` pt and
+`402 × 874` pt viewports in light and dark appearances over solid white
+`(255, 255, 255)`, mid-grey `(128, 128, 128)`, and black `(0, 0, 0)` backdrops
+(covering single-button, two-button destructive, two-button neutral, title-only,
+three-button stacked, and multi-line copy dialogs). Only the narrow-viewport
+minimum width floor and outer viewport margins on sub-`368` pt screens are
+**[chosen]**.
 
 #### Geometry
 
-- **Container width and viewport margins.** Card width clamps to
-  `[256.0, 300.0]` pt inside `32.0` pt horizontal and `24.0` pt vertical
-  viewport margins (`viewport_padding`), keeping generous dimming scrim visible
-  around the card on compact viewports without clipping on `320` pt screens
+- **Container width and viewport margins.** Card width is `320.0` pt on both
+  `390` pt (`35.0` pt margins) and `402` pt (`41.0` pt margins) viewports
+  [measured]; on narrower screens it clamps inside `[256.0, 320.0]` pt with
+  `24.0` pt horizontal and vertical viewport margins (`viewport_padding`)
   [chosen].
-- **Concentric corners and inner padding.** Outer corner radius is `36.0` pt,
-  matching `22.0` pt capsule button end-cap radius (`44.0` pt button minimum
-  height) plus `14.0` pt side and bottom card inset (`content_padding =
-  (top: 22.0, leading: 14.0, bottom: 14.0, trailing: 14.0)` pt). The title and
-  supporting message receive an additional `8.0` pt horizontal inset
-  (`header_horizontal_inset`, `22.0` pt from the card edges), `8.0` pt vertical
-  spacing (`content_spacing`), and `16.0` pt extra gap above the action bar
-  (`actions_top_padding`, `24.0` pt total gap between body text and action
-  pills) [chosen].
+- **Outer corner profile.** The card silhouette measures `33.2` pt equivalent
+  circular radius at `45°` (continuous superellipse fit `R = 40.2` pt,
+  `p = 2.52`, RMSE `0.07` pt) [measured]. Rendered through `RoundedRectangle(34.0)`
+  on circular corners, the `45°` silhouette matches at `33.1–33.2` pt [fitted].
+- **Inner padding and vertical rhythm.** Card content insets are `22.0` pt top
+  and `16.0` pt leading, bottom, and trailing (`content_padding`) [measured].
+  Title and supporting message copy take an extra `14.0` pt horizontal inset
+  (`header_horizontal_inset`, placing leading text at `x = 30.0` pt from the
+  card edge) [measured]. With `22.0` pt title line height (`Headline`, `17` pt
+  SemiBold; or centred `Body`, `17` pt Regular when no message is present) and
+  `20.0` pt supporting message line height (`Subheadline`, `15` pt Regular),
+  `5.0` pt inter-block spacing (`content_spacing`) plus `15.0` pt extra gap
+  above the action bar (`actions_top_padding`) reproduces the measured card
+  heights across every tested configuration: `126.0` pt (title-only, 1 button
+  row), `152.0` pt (1-line title + 1-line message), `174.0` pt (2-line title +
+  1-line message), `214.0` pt (2-line title + 3-line message), and `284.0` pt
+  (1-line title + 2-line message + 3 stacked buttons) [measured].
 - **Action slot layout.** Up to `2` actions (`max_horizontal = 2`) share one
-  full-width horizontal row of equal-width slots separated by `10.0` pt
-  (`actions_spacing`), each at least `44.0` pt tall; `3` or more actions stack
-  vertically at full card width with the same `10.0` pt vertical gap [chosen].
+  full-width horizontal row of equal-width `48.0` pt tall capsule pills (`24.0`
+  pt end-cap radius; `140.0` pt each on a `320.0` pt card, or `288.0` pt for a
+  single action) separated by `8.0` pt (`actions_spacing`); `3` or more actions
+  stack vertically at full `288.0` pt width with the same `8.0` pt vertical gap
+  [measured].
 
-#### Surfaces, shadows, and action emphasis
+#### Surfaces, scrim, shadows, and action emphasis
 
 | Part | Presentation | Tag |
 |---|---|---|
-| Card surface | Regular-family glass backdrop (`RoundedRectangle(36.0)`), `Surface` colour fallback | chosen |
-| Elevation shadows | Key shadow `(0, 0, 0)` @ `0.14`, radius `28.0` pt, offset `y = 10.0` pt; ambient shadow `(0, 0, 0)` @ `0.05`, radius `6.0` pt, offset `y = 2.0` pt | chosen |
-| Title & message | `Foreground` (`Headline` title, `Body` supporting message) | chosen |
-| Emphasized primary action | `ButtonStyle::BorderedProminent` capsule with `AccentForeground` semibold label | chosen |
-| Destructive action | `ButtonStyle::Bordered` capsule with `Error` label; when paired with a `Cancel` action, `Cancel` takes the emphasized primary presentation (`emphasize_cancel_with_destructive = true`) | chosen |
-| Ordinary / secondary action | `ButtonStyle::Bordered` capsule with `Foreground` label | chosen |
+| Modal scrim | Encoded darkening `0.20` light (`(204, 204, 204)` over white, `(102, 102, 102)` over mid-grey; linear alpha `0.396`) and `0.48` dark (`(67, 67, 67)` over mid-grey; linear alpha `0.74`) | measured / fitted |
+| Card surface | Regular-family glass backdrop (`RoundedRectangle(34.0)`), `Surface` colour fallback; interior `(239, 239, 239)` light / `(15–20)` dark over white / black | measured |
+| Cast shadow | Gaussian falloff `Δ = [-12, -9, -6, -2]` below, `[-5, -3, -1, 0]` above, `[-8, -6, -3, -1]` left at `[2, 8, 16, 28]` pt (fitted `σ = 16.5` pt, `offset_y = 8.0` pt, opacity `0.075` alongside the glass surface's §4.10 cast shadow, RMSE `0.3` levels) | measured / fitted |
+| Title & message | Title in `Foreground` (`Headline` `17` pt SemiBold when paired with a message; centred `Body` `17` pt Regular when title-only); message in `Subheadline` (`15` pt Regular), calibrated secondary tone `(108, 108, 108)` light (linear alpha `0.87`) / `(159, 159, 159)` dark (linear alpha `0.41`) | measured / fitted |
+| Emphasized primary action | `ButtonStyle::BorderedProminent` `48.0` pt capsule with `AccentForeground` SemiBold label; in a 2-action destructive confirmation, `Cancel` takes the emphasized primary presentation (`emphasize_cancel_with_destructive = true`) | measured |
+| Destructive action | `ButtonStyle::Bordered` `48.0` pt capsule with `Error` Medium label | measured |
+| Ordinary / secondary action | `ButtonStyle::Bordered` `48.0` pt capsule with `Foreground` Medium label (also used for all stacked actions when `3+` actions include a destructive option) | measured |
 
 ## 9. Motion measurement and interaction dynamics
 

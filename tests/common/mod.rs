@@ -264,6 +264,7 @@ pub fn upload(g: &Gpu, img: &Image) -> wgpu::Texture {
         format: COMPOSITE_FORMAT,
         usage: wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_DST,
         view_formats: &[],
+        texture_binding_view_dimension: None,
     });
     let mut bytes = Vec::with_capacity(img.pixels.len() * 8);
     for p in &img.pixels {

@@ -82,7 +82,7 @@ waterui-layout = { version = "0.5.1", default-features = false }
 waterui-navigation = { version = "0.5.1", default-features = false }
 waterui-shape = { version = "0.5.1", default-features = false }
 waterui-text = { version = "0.5.1", default-features = false }
-wgpu = { version = "30.0.2", default-features = false, features = ["wgsl"] }
+wgpu = { version = "31.0.1", default-features = false, features = ["wgsl"] }
 
 [dev-dependencies]
 # The test harness exercises the `verification` surface.
