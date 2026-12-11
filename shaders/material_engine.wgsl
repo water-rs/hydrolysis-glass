@@ -428,6 +428,14 @@ fn border_lateral(n: vec2<f32>, aperture: f32) -> f32 {
         + q2 / max(1.0 + BORDER_STRENGTH * (1.0 - q2), 1e-4);
 }
 
+// Hue-preserving channel ceiling: scales all channels uniformly when the peak
+// exceeds `limit` so saturated Display P3 primaries keep their chromaticity.
+fn apply_channel_ceiling(c: vec3<f32>, limit: f32) -> vec3<f32> {
+    let non_neg = max(c, vec3<f32>(0.0));
+    let peak = max(max(non_neg.r, non_neg.g), non_neg.b);
+    return select(non_neg, non_neg * (limit / peak), limit > 0.0 && peak > limit);
+}
+
 // The §4.12 two-light rim highlight plus the glow term — a second band
 // of the same form at the glow multipliers. All terms but the aperture
 // are the recipe's shared constants (see the header). This is the light
@@ -569,7 +577,7 @@ fn backdrop_effect(px: BackdropPixel, params: array<vec4<f32>, 16>) -> vec4<f32>
     let is_light_prominent = is_light && is_prominent;
     let h_lat = border_lateral(n, params[11].z);
     let h_base = select(0.0, 0.28, is_light_regular);
-    let ring_black = select(mix(h_base, 0.68, h_lat), 0.0, is_clear);
+    let ring_black = select(mix(h_base, 0.68, h_lat), mix(0.08, 0.44, h_lat), is_clear);
 
     // §4.9 / §4.11: inset glass body by 0.40 pt while the perimeter border ring
     // occupies the 0.60 pt annulus `cov_perim - cov_body` around `d = 0`.
@@ -602,15 +610,17 @@ fn backdrop_effect(px: BackdropPixel, params: array<vec4<f32>, 16>) -> vec4<f32>
         is_prominent,
         has_prominent_sib,
     );
-    // §4.11: the per-channel ceiling; display headroom is the target's.
-    c = clamp(c, vec3<f32>(0.0), vec3<f32>(params[12].z));
+    // §4.11: hue-preserving channel ceiling; display headroom is the target's.
+    let hdr_ceiling = max(params[12].z, 1.0);
+    c = apply_channel_ceiling(c, params[12].z);
     // §4.12: the highlight sibling.
     // §4.13: the tint siblings; a flat tint (§8.1) lies under the
     // highlight, every other tint over it. Each layer is computed and laid
     // over once: evaluating the layers' loops and branches once per order
     // made D3D12's WARP device render wrong texels and stall.
+    let use_light_hl = is_light && !is_clear;
     let k = select(
-        select(vec2<f32>(0.050, 0.190), vec2<f32>(0.125, 0.000), is_light),
+        select(vec2<f32>(0.050, 0.190), vec2<f32>(0.125, 0.000), use_light_hl),
         vec2<f32>(0.105, 0.038),
         is_prominent,
     );
@@ -632,14 +642,15 @@ fn backdrop_effect(px: BackdropPixel, params: array<vec4<f32>, 16>) -> vec4<f32>
     c = add_tint(lit, params[13].rgb, select(tint, vec2<f32>(0.0), is_prominent));
     if phi > 0.0 {
         let c_sat = clamp(c, vec3<f32>(0.0), vec3<f32>(1.0));
-        let lift_room = max(vec3<f32>(1.0) - c, vec3<f32>(0.0));
+        let press_peak = max(hdr_ceiling, 1.308);
+        let lift_room = max(vec3<f32>(press_peak) - c, vec3<f32>(0.0));
         c = c + phi * 0.22 * lift_room * (0.65 + 0.35 * c_sat);
     }
 
     // §3.2: cross-element emissive color bleed from tinted/prominent union
     // siblings within `BLEED_RADIUS = 36.0 pt` (`lambda_bleed = 12.0 pt`).
     if sibling_count > 1u {
-        let headroom = max(vec3<f32>(1.0) - c, vec3<f32>(0.0));
+        let headroom = max(vec3<f32>(hdr_ceiling) - c, vec3<f32>(0.0));
         let edge_decay = exp(min(body_d, 0.0) / 8.0);
         var bleed = vec3<f32>(0.0);
         for (var i = 0u; i < sibling_count; i = i + 1u) {

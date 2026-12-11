@@ -318,8 +318,8 @@ of border darkening [measured].
 - **Light-appearance `360°` dark hairline base.** In light regular glass, an
   omnidirectional dark hairline runs around the full perimeter with base weight
   `h_base = 0.28` linear black alpha combined via `mix(h_base, 0.68, h_lat)`;
-  dark appearance carries `h_base = 0` and clear glass carries `ring_black = 0`
-  everywhere [measured].
+  dark appearance carries `h_base = 0`, and clear glass carries
+  `ring_black = mix(0.08, 0.44, h_lat)` [measured].
 - **Inset glass body.** Evaluating `glass_body`, `highlight_light`, and
   `tint_alphas` on `body_d = d + 0.40` pt with `cov_body = sat(0.5 − body_sdf / fw)`
   keeps bright glass wash off the perimeter annulus so the `0.5` pt rim stays
@@ -346,7 +346,9 @@ falls off. Without the gain the model
 gives 154 at 1 pt below the large card on white in dark appearance, against
 the measured 225.
 
-The clear family casts no shadow [measured].
+The clear family casts a subtle downward shadow (`cast_shift = (0, 4)` pt,
+`cast_falloff = 6.0` pt, `cast_density = 0.8`, `cast_gain = 0.1`, ~8 % peak
+darkening) [measured].
 
 ### 4.11 Output
 
@@ -357,10 +359,15 @@ perimeter annulus `ring_cov = max(cov_perim − cov_body, 0)`, the §4.9 perimet
 border ring (or the light prominent darkened-tint stroke of §4.13 when active)
 composites alongside the §4.10 cast shadow, with total alpha
 `cov_body + ring_cov · mix(cast_alpha, 1, ring_black) + (1 − cov_perim) · cast_alpha`
-(or `cov_perim + (1 − cov_perim) · cast_alpha` for light prominent) [fitted]. Each colour channel is limited to
-the **channel ceiling**, then to the **display peak**, the largest encoded
-value the target holds: 1.0 on an SDR target, 1.2 on the observed HDR display
-[measured]. On an SDR target both limits sit above the 1.0 the target holds.
+(or `cov_perim + (1 − cov_perim) · cast_alpha` for light prominent) [fitted]. Each
+body colour is limited by a hue-preserving **channel ceiling** (scaling all
+channels uniformly by `limit / max(R, G, B)` whenever the peak exceeds the
+ceiling so saturated Display P3 primaries preserve chromaticity), then by the
+**display peak**, the largest encoded value the target holds: 1.0 on an SDR
+target, 1.2 on the observed HDR display [measured]. Specular rim highlights,
+touch-point press glow, and cross-element emissive bleed preserve HDR headroom
+past 1.0 up to the target's peak. On an SDR target both limits sit above the
+1.0 the target holds.
 
 Each element has an **exterior span** (§5): the distance outside the
 silhouette over which the element's field is evaluated.
@@ -385,7 +392,8 @@ lights, a **first** and a **second**:
   (with the `8×` glow band spanning `12.0` pt) and composites onto the glass
   body `C` via the chroma-preserving soft-light law
   `C · (1 + k_mul · L · (3 − 2 · sat(C))) + k_add · L` with
-  `(k_mul, k_add) = (0.050, 0.190)` for regular dark glass, `(0.125, 0.000)`
+  `(k_mul, k_add) = (0.050, 0.190)` for regular dark glass and
+  appearance-independent clear lenses, `(0.125, 0.000)`
   for regular light glass, and `(0.105, 0.038)` for prominent tinted glass
   [fitted: reproduces top and bottom rim profiles over black dark
   `(85 → 62 → 42 → 38)` at `d = −0.25, −0.75, −1.25, −2.25` pt and over
@@ -484,15 +492,15 @@ observed.
 | primary depth | min(0.36·m, 20) | fitted |
 | rim shift, depth | 0.2·m, 0.125·m | fitted |
 | rim ramp, rim mix | (−1.5, 0), 0.55 | measured |
-| grade floor, ceiling, chroma | 0.125, 1.08, 1.06 | measured |
+| grade floor, ceiling, chroma | 0.04, 1.04, 1.06 | measured |
 | wash | white at alpha 0 | measured |
 | luminance limit | 1 | measured |
 | ambient pickup | off: shift, depth, blur and strength 0 | measured |
 | ambient grade floor, ceiling, chroma; gate | 0.75, 1, 1.2; favours light (inert while the pickup is off) | measured |
 | haze | off: radius and weights 0 | measured |
 | contour shade | off | measured |
-| cast shadow | off: density 0 | measured |
-| cast gain | 0.1 (inert while the shadow is off) | measured |
+| cast shadow | shift (0, 4) pt, falloff 6.0 pt, density 0.8 | measured |
+| cast gain | 0.1 | measured |
 | border | as the regular family, aperture 75° | measured |
 | channel ceiling | 1.192 | measured |
 | exterior span | 1.533 | measured |
