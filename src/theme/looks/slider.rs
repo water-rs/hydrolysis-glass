@@ -6,7 +6,7 @@
 //! this builds the [`SliderLook`] from them. The look draws left to right:
 //! Hydrolysis mirrors it in a right-to-left layout.
 
-use cherenkov_record::kurbo::{RoundedRect, RoundedRectRadii, Size, Stroke, Vec2};
+use cherenkov_record::kurbo::{Rect, Size, Stroke, Vec2};
 use cherenkov_record::{
     BlendSpace, Draw as _, Group, Live, MaterialEffect, Paint, Shadow, ShapeData, WorkingColor,
 };
@@ -23,19 +23,22 @@ use waterui_text::font::{Font, Footnote};
 use super::super::Glass;
 use super::super::PRESS_DURATION;
 use super::super::button::MIN_HIT_SIDE;
-use super::super::chrome::{
-    FOCUS_RING_GAP, FOCUS_RING_WIDTH, HAIRLINE, MENU_CORNER_RADIUS, POPUP_SHADOW_ALPHA,
-    POPUP_SHADOW_BLUR, POPUP_SHADOW_OFFSET,
-};
+use super::super::chrome::{FOCUS_RING_GAP, FOCUS_RING_WIDTH};
 use super::super::materials::{self, GLASS_SHADER};
 use super::super::palette::{alpha, working};
 use super::super::slider::{
     self, DISABLED_OPACITY, HEIGHT, KNOB_HEIGHT, KNOB_WIDTH, LABEL_GAP, LABEL_SPACING, MIN_TRAVEL,
     SHADOW_ALPHA, SHADOW_OFFSET, SHADOW_SIGMA, TRAVEL_INSET,
 };
+use super::super::surfaces;
 use super::super::switch::{self, KNOB_FILL};
-use super::{focus_ring_paint, held, is_disabled, paint, spring_animation, stretch_along_axis};
+use super::{
+    focus_ring_paint, held, is_disabled, overscroll_rect, paint, rubber_band, spring_animation,
+    stretch_along_axis,
+};
 use crate::dynamics;
+use crate::material::geometry::{CornerCurve, Element, Shape};
+use crate::material::recipe::{Family, Recipe};
 
 /// The slider's motion: eased hover and focus, button press/release springs
 /// for the lens, jelly drag release, and `SLIDER_VALUE` for external value
@@ -103,8 +106,46 @@ pub(in super::super) fn look(glass: &Glass, spec: &SliderSpec, env: &Environment
     look
 }
 
-/// The knob at the slider's value, grown about its centre by the press and
-/// stretched horizontally with drag velocity.
+/// Maximum rubber-band lens overscroll past either end of the slider travel, pt.
+const KNOB_OVERSCROLL_LIMIT: f64 = 14.0;
+/// Maximum rubber-band track shift past either end of the slider travel, pt.
+const TRACK_OVERSCROLL_LIMIT: f64 = 4.5;
+
+/// Track rectangle shifted and subtly stretched by elastic drag overscroll.
+fn elastic_track_rect(travel: Rect, overscroll_x: f64) -> Rect {
+    let base = slider::track_rect(travel);
+    let shift = rubber_band(overscroll_x, TRACK_OVERSCROLL_LIMIT);
+    if shift.abs() <= 1e-6 {
+        return base;
+    }
+    let ratio = (shift.abs() / TRACK_OVERSCROLL_LIMIT).min(1.0);
+    let stretch = 0.015 * ratio;
+    let mut center = base.center();
+    center.x += shift;
+    Rect::from_center_size(
+        center,
+        Size::new(
+            base.width() * (1.0 + stretch),
+            base.height() / 0.5f64.mul_add(stretch, 1.0),
+        ),
+    )
+}
+
+/// Filled portion of the elastic track up to the knob's overscrolled centre.
+fn elastic_fill_rect(travel: Rect, value: f64, overscroll_x: f64) -> Rect {
+    let track = elastic_track_rect(travel, overscroll_x);
+    let knob_x =
+        slider::knob_center(travel, value).x + rubber_band(overscroll_x, KNOB_OVERSCROLL_LIMIT);
+    Rect::new(
+        track.x0,
+        track.y0,
+        knob_x.clamp(track.x0, track.x1),
+        track.y1,
+    )
+}
+
+/// The knob at the slider's value, grown about its centre by the press,
+/// stretched horizontally with drag velocity, and rubber-banded on overscroll.
 fn knob_shape() -> Driven<ShapeData, f64> {
     Driven::new(|inputs: &Inputs<'_, f64>| {
         let rect = slider::knob_rect(
@@ -112,7 +153,13 @@ fn knob_shape() -> Driven<ShapeData, f64> {
             *inputs.value,
             f64::from(press_target(inputs.state)),
         );
-        switch::capsule(stretch_along_axis(rect, inputs.velocity, false))
+        let stretched = stretch_along_axis(rect, inputs.velocity, false);
+        switch::capsule(overscroll_rect(
+            stretched,
+            inputs.overscroll,
+            KNOB_OVERSCROLL_LIMIT,
+            false,
+        ))
     })
 }
 
@@ -128,11 +175,16 @@ fn track(
     let tint = spec.tint().resolve(env);
     let default_tint = working(glass.palette.accent);
 
-    let whole =
-        Driven::new(|inputs: &Inputs<'_, f64>| switch::capsule(slider::track_rect(inputs.frame)));
+    let whole = Driven::new(|inputs: &Inputs<'_, f64>| {
+        switch::capsule(elastic_track_rect(inputs.frame, inputs.overscroll.x))
+    });
     let unfilled = Driven::<Paint, f64>::constant(paint(slider::unfilled_track(appearance)));
     let filled = Driven::new(|inputs: &Inputs<'_, f64>| {
-        switch::capsule(slider::fill_rect(inputs.frame, *inputs.value))
+        switch::capsule(elastic_fill_rect(
+            inputs.frame,
+            *inputs.value,
+            inputs.overscroll.x,
+        ))
     });
     let fill = Driven::follow(
         tint,
@@ -206,13 +258,18 @@ fn focus_ring(glass: &Glass) -> Custom<f64, impl DrivenSet<f64> + use<>> {
     let accent = glass.palette.accent;
     let reach = f64::from(FOCUS_RING_WIDTH).mul_add(0.5, f64::from(FOCUS_RING_GAP));
     let ring = Driven::new(move |inputs: &Inputs<'_, f64>| {
-        let knob = stretch_along_axis(
-            slider::knob_rect(
-                inputs.frame,
-                *inputs.value,
-                f64::from(press_target(inputs.state)),
+        let knob = overscroll_rect(
+            stretch_along_axis(
+                slider::knob_rect(
+                    inputs.frame,
+                    *inputs.value,
+                    f64::from(press_target(inputs.state)),
+                ),
+                inputs.velocity,
+                false,
             ),
-            inputs.velocity,
+            inputs.overscroll,
+            KNOB_OVERSCROLL_LIMIT,
             false,
         );
         switch::capsule(knob.inflate(reach, reach))
@@ -225,35 +282,30 @@ fn focus_ring(glass: &Glass) -> Custom<f64, impl DrivenSet<f64> + use<>> {
     )
 }
 
-/// The bubble a drag shows above the knob: the popup panel's surface, with
-/// the foreground label in the footnote font.
+/// The bubble a drag shows above the knob: a continuous-corner Regular Glass
+/// capsule with the foreground label in the footnote font.
 fn value_indicator(glass: &Glass) -> ValueIndicator {
-    let palette = glass.palette;
-    let shadow = Driven::<Shadow, f64>::constant(
-        Shadow::new(
-            POPUP_SHADOW_BLUR,
-            working([0.0, 0.0, 0.0, POPUP_SHADOW_ALPHA]),
-        )
-        .offset(Vec2::new(0.0, POPUP_SHADOW_OFFSET)),
-    );
-    let fill = Driven::<Paint, f64>::constant(paint(palette.surface));
-    let outline = Driven::<Paint, f64>::constant(paint(palette.border));
+    let (appearance, translucency) = (glass.palette.appearance, glass.translucency);
     ValueIndicator::new(
         Font::from(Footnote),
-        Glass::color(palette.foreground),
-        Custom::<f64, _>::new(
-            (shadow, fill, outline),
-            |recorder, frame, (shadow, fill, outline)| {
-                let radii = RoundedRectRadii::from_single_radius(f64::from(MENU_CORNER_RADIUS));
-                recorder.shadow(RoundedRect::from_rect(frame, radii), shadow);
-                recorder.fill(RoundedRect::from_rect(frame, radii), fill);
-                recorder.stroke(
-                    RoundedRect::from_rect(frame.inset(-0.25), radii),
-                    Stroke::new(f64::from(HAIRLINE)),
-                    outline,
-                );
-            },
-        ),
+        Glass::color(glass.palette.foreground),
+        Custom::<f64, _>::new((), move |recorder, frame, ()| {
+            let rect = surfaces::rect(frame);
+            if rect.w <= 0.0 || rect.h <= 0.0 {
+                return;
+            }
+            let element = Element {
+                shape: Shape::rounded_rect(rect, rect.w.min(rect.h) * 0.5, CornerCurve::Continuous),
+                recipe: Recipe::for_element(
+                    rect.w,
+                    rect.h,
+                    Family::Regular,
+                    appearance,
+                    translucency,
+                ),
+            };
+            materials::record(recorder, &element, false);
+        }),
     )
     .padding(10.0, 6.0)
     .minimum_size(Size::new(36.0, 28.0))

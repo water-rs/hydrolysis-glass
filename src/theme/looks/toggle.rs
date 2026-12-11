@@ -19,7 +19,10 @@ use super::super::chrome::{FOCUS_RING_GAP, FOCUS_RING_WIDTH};
 use super::super::materials::{self, GLASS_SHADER};
 use super::super::palette::{alpha, working};
 use super::super::switch::{self, DISABLED_OPACITY, FRAME, KNOB_FILL, TRAVEL};
-use super::{held, is_disabled, paint, spring_animation, state_layer_opacity, stretch_along_axis};
+use super::{
+    held, is_disabled, overscroll_rect, paint, spring_animation, state_layer_opacity,
+    stretch_along_axis,
+};
 use crate::dynamics;
 
 /// The toggle motion (§6): the switch knob spring drives hover/focus/value,
@@ -59,7 +62,7 @@ pub(in super::super) fn switch(glass: &Glass, spec: &ToggleSpec, env: &Environme
     let (appearance, translucency) = (glass.palette.appearance, glass.translucency);
     let tinted = Tint::inherited(env).is_some();
     let tint = spec.tint().resolve(env);
-    let default_tint = working(glass.palette.accent);
+    let default_tint = working(switch::default_tint(appearance));
 
     // The on fill is drawn over the off fill at the track fade's opacity,
     // which turns on by a slower spring than it turns off by.
@@ -98,15 +101,16 @@ pub(in super::super) fn switch(glass: &Glass, spec: &ToggleSpec, env: &Environme
         );
     });
 
-    // The knob at rest on the track, growing about its centre while held
-    // and stretching horizontally with velocity.
+    // The knob at rest on the track, growing about its centre while held,
+    // stretching horizontally with velocity, and rubber-banding past track ends.
     let knob = move || {
         Driven::new(move |inputs: &Inputs<'_, bool>| {
             let q = drag.progress(*inputs.value, inputs.drag);
             let active = f64::from(u8::from(held(inputs.state)));
             let track = switch::track_rect(inputs.frame, direction);
             let rect = switch::knob_rect(track, direction, q, active);
-            switch::capsule(stretch_along_axis(rect, inputs.velocity, false))
+            let stretched = stretch_along_axis(rect, inputs.velocity, false);
+            switch::capsule(overscroll_rect(stretched, inputs.overscroll, 9.0, false))
         })
     };
     let lens = Driven::new(move |inputs: &Inputs<'_, ()>| -> MaterialEffect {
@@ -134,7 +138,7 @@ pub(in super::super) fn switch(glass: &Glass, spec: &ToggleSpec, env: &Environme
     );
 
     let control = ToggleControl::new(Size::new(FRAME[0], FRAME[1]), motion())
-        .reach(6.0)
+        .reach(16.0)
         .hit(switch_hit())
         // A disabled switch is the enabled one composited at opacity 0.5 in
         // encoded space (§8.2, States).
