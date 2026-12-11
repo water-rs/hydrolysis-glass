@@ -23,8 +23,9 @@ pub const SEGMENTED_PRESS_SCALE_GAIN: f32 = 0.15;
 /// Press-scale gain for tab bar selection pills (`1 + 0.12 * p`).
 pub const TAB_BAR_PRESS_SCALE_GAIN: f32 = 0.12;
 
-/// Target corner radius for a presented popover/menu panel, pt (`r_1 = 26.0 pt`).
-pub const POPOVER_TARGET_RADIUS: f32 = 26.0;
+/// Target corner radius for a presented popover/menu panel, pt (`r_1 = 34.0 pt`,
+/// continuous corner curve).
+pub const POPOVER_TARGET_RADIUS: f32 = 34.0;
 
 /// Unit-mass damped harmonic oscillator (`y'' + c * y' + k * y = 0`),
 /// parameterized by undamped natural response period `T_r` (seconds) and
@@ -66,21 +67,21 @@ impl Spring {
     /// ~20% opposite-axis squash-rebound).
     pub const JELLY_DRAG_RELEASE: Self = Self::new(0.349, 0.450);
 
-    /// Popover / menu horizontal presentation spring (`T_r = 0.286 s`, `zeta = 0.760`,
-    /// ~2.4% horizontal overshoot).
-    pub const POPOVER_PRESENT: Self = Self::new(0.286, 0.760);
+    /// Popover / menu horizontal presentation spring (`T_r = 0.350 s`, `zeta = 0.700`,
+    /// ~4.6% horizontal overshoot).
+    pub const POPOVER_PRESENT: Self = Self::new(0.350, 0.700);
 
-    /// Popover / menu vertical presentation spring (`T_r = 0.311 s`, `zeta = 0.333`,
-    /// ~34% vertical overshoot).
-    pub const POPOVER_PRESENT_VERTICAL: Self = Self::new(0.311, 0.333);
+    /// Popover / menu vertical presentation spring (`T_r = 0.304 s`, `zeta = 0.600`,
+    /// ~9.5% vertical overshoot).
+    pub const POPOVER_PRESENT_VERTICAL: Self = Self::new(0.304, 0.600);
 
-    /// Popover / menu horizontal dismissal spring (`T_r = 0.624 s`, `zeta = 0.619`,
-    /// ~14% pinch undershoot before rebounding to the trigger width).
-    pub const POPOVER_DISMISS: Self = Self::new(0.624, 0.619);
+    /// Popover / menu horizontal dismissal spring (`T_r = 0.160 s`, `zeta = 0.850`,
+    /// snappy collapse back to the trigger width).
+    pub const POPOVER_DISMISS: Self = Self::new(0.160, 0.850);
 
-    /// Popover / menu vertical dismissal spring (`T_r = 0.807 s`, `zeta = 0.756`,
-    /// lagging width by ~45 ms during contraction).
-    pub const POPOVER_DISMISS_VERTICAL: Self = Self::new(0.807, 0.756);
+    /// Popover / menu vertical dismissal spring (`T_r = 0.240 s`, `zeta = 0.950`,
+    /// lagging width during contraction for a teardrop silhouette).
+    pub const POPOVER_DISMISS_VERTICAL: Self = Self::new(0.240, 0.950);
 
     /// Popover / menu corner-radius morph spring (`T_r = 0.311 s`, `zeta = 0.750`, §9.2).
     pub const POPOVER_RADIUS: Self = Self::new(0.311, 0.750);
