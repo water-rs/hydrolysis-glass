@@ -926,7 +926,7 @@ mod tests {
         assert_eq!(
             look.get_bar_width(),
             TabBarWidth::Compact {
-                item_min_width: 94.0,
+                item_min_width: 90.0,
                 max_width: None,
                 horizontal_padding: 0.0,
             }

@@ -1915,10 +1915,10 @@ optics were measured from `2 px/pt` reference captures (`400 × 260` pt) and
 
 - **Compact / vertical bar** (`width < 600` pt, or sidebar strip): bar
   thickness `62.0` pt (capsule radius `31.0` pt), item minimum extent `64` pt,
-  compact floating bottom-pill item minimum width `94.0` pt (`188.0 × 62.0` pt
-  for two tabs) with `21.0` pt bottom floating clearance (`y = 177.0..239.0` pt
-  in a `260` pt viewport) and `0` pt extra horizontal pill padding, horizontal
-  label inset `12` pt, vertical icon-to-label box spacing `1.5` pt [measured].
+  compact floating bottom-pill item minimum width `90.0` pt (`360.0 × 62.0` pt
+  for four tabs inside a `402` pt viewport) with `21.0` pt bottom floating
+  clearance and `0` pt extra horizontal pill padding, horizontal label inset
+  `12` pt, vertical icon-to-label box spacing `1.5` pt [measured].
 - **Compact vertical item typography and placement.** When an icon is present
   in the floating pill, items stack vertically: a `23.0` pt medium symbol
   (`~33 × 28` pt symbol layout box; at `2 px/pt`, home symbol ink `55 × 48` px
@@ -1937,10 +1937,12 @@ optics were measured from `2 px/pt` reference captures (`400 × 260` pt) and
 - **Surface.** A standalone regular-family glass capsule spanning the
   floating pill bounds (`tab_bar_surface`), or the docked band extended through
   adjacent safe-area edges for a sidebar strip [measured].
-- **Selection highlight and item chrome.** Both use a continuous capsule
-  inset `4` pt inside the item's bounds (`93.0 × 54.0` pt on a two-tab
-  `188 × 62` pt bar) so hover/press state layers and focus rings share the
-  highlight silhouette [measured].
+- **Selection highlight and item chrome.** The resting selection highlight is a
+  continuous capsule `54.0` pt tall (`4` pt vertical inset) and
+  `slot_width + 5.0` pt wide (`95.0 × 54.0` pt on a four-tab `360 × 62` pt bar),
+  clamped `4` pt inside the bar's leading and trailing edges so outer tabs sit
+  concentric with the bar's end caps [measured]. Item hover/focus chrome keeps
+  a `4` pt inset continuous capsule inside each item slot [measured].
 - **Hit region.** Each item extends vertically to at least `44` pt with
   the `70` pt release cancel distance of §8.1 [chosen].
 
@@ -1950,25 +1952,31 @@ optics were measured from `2 px/pt` reference captures (`400 × 260` pt) and
 |---|---|---|
 | bar surface | regular glass capsule (§5; `(32, 32, 32)` over black) [measured] | regular glass capsule (§5; `(249–252, 249–252, 249–252)` over white) [measured] |
 | divider | none (glass rim and shadow) | none (glass rim and shadow) |
-| selected highlight | black at alpha `0.6875` in encoded space (recessed `(10, 10, 10)` inside `(32, 32, 32)`) [measured] | black at alpha `0.068` in encoded space (`(234, 233, 234)` inside `(252, 252, 252)`) [measured] |
+| selected highlight | black at alpha `0.45` in linear space (recessed `22` inside `32` over black, `101` inside `134` over mid-grey, translucent over vivid backdrops) [fitted] | black at alpha `0.075` in encoded space (`231` inside `249` over white, translucent over vivid backdrops) [measured] |
 | selected foreground (icon & label) | `Accent` `(63, 143, 247)` [measured] | `Accent` `(59, 134, 247)` [measured] |
 | unselected foreground (icon & label) | `Foreground` `(255, 255, 255)` / `MutedForeground` `(235, 235, 245)` @ `0.60` [measured] | `Foreground` `(0, 0, 0)` / `MutedForeground` `(60, 60, 67)` @ `0.60` [measured] |
 
 #### States
 
-- **Selected indicator.** Draws one shared `4` pt inset continuous capsule
-  pill beneath the tab labels at rest, composited in encoded space so Dark
-  appearance sits as a recessed `(10, 10, 10)` well inside the `(32, 32, 32)`
-  bar and glides across items on selection changes and drags [measured].
-- **Hover, focus and press.** Each item wears a focus/hover state layer
-  (`0.0` pointer hover, `0.06` focus, `0.0` press/drag so settled selection pills
-  keep their resting dark well after touch or drag release and adjacent items
-  never split the backdrop) and a `2` pt accent focus ring `2` pt outside its `4`
-  pt inset capsule; while pressed or dragged, the shared pill grows by `+36%`
-  width and `+28%` height (`~66.6` pt overhanging top and bottom of the `60` pt
-  bar) with uniform affine velocity stretch-squash
-  (`ε_v = 0.12 · tanh(|v_x| / 600.0)`) and activates a clear-family refractive
-  lens over the tab labels via `smoothstep(0.05, 0.55)` [measured].
+- **Selected indicator.** Draws one shared continuous capsule pill beneath the
+  tab labels at rest (`95 × 54` pt on a four-tab bar, clamped `4` pt from the
+  outer bar edges), composited as pure-black `Normal` blending (`Linear` alpha
+  `0.45` in Dark, `SrgbEncoded` alpha `0.075` in Light) so both appearances
+  remain translucent across isolated layers over neutral and vivid backdrops
+  alike [measured / fitted].
+- **Hover, focus, press, drag, and tap-glide.** Each item wears a focus/hover
+  state layer (`0.0` pointer hover, `0.06` focus, `0.0` press/drag so settled
+  selection pills keep their resting shading after touch or drag release and
+  adjacent items never split the backdrop) and a `2` pt accent focus ring `2`
+  pt outside its `4` pt inset capsule. While pressed or dragged, the shared
+  pill grows by `+22%` width and `+33%` height (`~116 × 72` pt overhanging top
+  and bottom of the `62` pt bar) with uniform affine velocity stretch-squash
+  (`ε_v = 0.12 · tanh(|v_x| / 600.0)`), asymptotic rubber-band overscroll
+  (`±14.0` pt past bar edges), and a clear-family refractive lens over the tab
+  labels fading via `smoothstep(0.05, 0.55)` [measured]. On a non-dragged tap
+  selection change, a `320` ms one-shot pulse briefly fades out the resting
+  pill and reveals the lifted refractive lens (`+18%` width, `+26%` height)
+  mid-glide before settling back to rest [measured].
 - **Disabled item.** Draws no pointer target [chosen].
 
 #### Motion
