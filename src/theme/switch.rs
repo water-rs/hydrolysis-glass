@@ -86,10 +86,15 @@ pub const fn off_fill(appearance: Appearance) -> Rgba {
     }
 }
 
-/// The default tint: the theme's Display P3 accent colour **\[measured\]**.
+/// The default ON track tint: Display P3 green matching measured 3x captures
+/// (`[0.3954, 0.7694, 0.4000]` light, `[0.4066, 0.8080, 0.4038]` dark)
+/// **\[measured\]**.
 #[must_use]
 pub const fn default_tint(appearance: Appearance) -> Rgba {
-    super::button::default_tint(appearance)
+    match appearance {
+        Appearance::Light => [0.3954, 0.7694, 0.4000, 1.0],
+        Appearance::Dark => [0.4066, 0.8080, 0.4038, 1.0],
+    }
 }
 
 /// Opacity of a disabled switch, track and knob together **\[fitted\]**.
@@ -125,9 +130,19 @@ fn build_lens_effect(w: f32, h: f32, recipe: &Recipe) -> MaterialEffect {
     })
 }
 
-/// The material the held knob is: the clear family's recipe at the lens's
-/// size, `pressed` or not. The knob is opaque white while at rest, so the
-/// lens only shows once a touch holds it.
+/// Frosted-glass resting endpoint used so spring interpolation between rest
+/// and pressed lens states passes through a milky frosted dissolve phase.
+const fn apply_frosted_rest(recipe: &mut Recipe) {
+    recipe.blur_radius = 4.5;
+    recipe.wash = [1.0; 3];
+    recipe.wash_alpha = 0.42;
+}
+
+/// Material effect for the held switch knob.
+///
+/// Uses the clear family's recipe at the lens's size, `pressed` or not. The
+/// knob is opaque white while at rest and passes through a frosted dissolve
+/// phase while transitioning to the clear lens.
 ///
 /// # Panics
 /// If the clear recipe bends its normal toward the knob's ellipse, which
@@ -140,14 +155,26 @@ pub fn lens_effect(
     pressed: bool,
 ) -> MaterialEffect {
     let (w, h) = lens_size(pressed);
-    let recipe = Recipe::for_element(w, h, Family::Clear, appearance, translucency);
+    let mut recipe = Recipe::for_element(w, h, Family::Clear, appearance, translucency);
+    if pressed {
+        // Keep peripheral bevel refraction tight (~7.5 pt) so narrow tracks
+        // stay straight through the interior instead of flaring across the lens.
+        recipe.primary_shift = -11.0;
+        recipe.primary_depth = 7.5;
+        recipe.rim_shift = 7.5;
+        recipe.rim_depth = 4.5;
+        recipe.rim_mix = 0.50;
+    } else {
+        apply_frosted_rest(&mut recipe);
+    }
     build_lens_effect(w, h, &recipe)
 }
 
 /// Clear refractive lens tuned for the switch knob over its 28 pt track.
 ///
 /// While pressed, the outer lip reflects the track beneath it and the bevel
-/// refracts outward past the 28 pt track into dark exterior meniscus bands.
+/// refracts cleanly along the perimeter; at rest, a frosted endpoint provides
+/// the milky dissolve during press and release transitions.
 ///
 /// # Panics
 /// If the clear recipe bends its normal toward the knob's ellipse.
@@ -160,12 +187,14 @@ pub fn toggle_lens_effect(
     let (w, h) = lens_size(pressed);
     let mut recipe = Recipe::for_element(w, h, Family::Clear, appearance, translucency);
     if pressed {
-        recipe.primary_shift = 16.0;
-        recipe.primary_depth = 9.0;
-        recipe.rim_shift = -26.0;
+        recipe.primary_shift = 12.0;
+        recipe.primary_depth = 7.5;
+        recipe.rim_shift = -18.0;
         recipe.rim_depth = 3.0;
         recipe.rim_ramp = [-2.0, 0.0];
-        recipe.rim_mix = 0.85;
+        recipe.rim_mix = 0.75;
+    } else {
+        apply_frosted_rest(&mut recipe);
     }
     build_lens_effect(w, h, &recipe)
 }
