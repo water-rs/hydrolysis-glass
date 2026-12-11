@@ -37,10 +37,10 @@ fn spring_presets_match_specification_coefficients() {
     assert_eq!(Spring::SEGMENTED_PILL, Spring::new(0.400, 0.850));
     assert_eq!(Spring::JELLY_DRAG_ACTIVE, Spring::new(0.340, 0.600));
     assert_eq!(Spring::JELLY_DRAG_RELEASE, Spring::new(0.349, 0.450));
-    assert_eq!(Spring::POPOVER_PRESENT, Spring::new(0.286, 0.760));
-    assert_eq!(Spring::POPOVER_PRESENT_VERTICAL, Spring::new(0.311, 0.333));
-    assert_eq!(Spring::POPOVER_DISMISS, Spring::new(0.624, 0.619));
-    assert_eq!(Spring::POPOVER_DISMISS_VERTICAL, Spring::new(0.807, 0.756));
+    assert_eq!(Spring::POPOVER_PRESENT, Spring::new(0.350, 0.700));
+    assert_eq!(Spring::POPOVER_PRESENT_VERTICAL, Spring::new(0.304, 0.600));
+    assert_eq!(Spring::POPOVER_DISMISS, Spring::new(0.160, 0.850));
+    assert_eq!(Spring::POPOVER_DISMISS_VERTICAL, Spring::new(0.240, 0.950));
     assert_eq!(Spring::POPOVER_RADIUS, Spring::new(0.311, 0.750));
     assert_eq!(Spring::SHEET_PRESENT, Spring::new(0.400, 0.850));
     assert_eq!(Spring::SHEET_DISMISS, Spring::new(0.350, 1.000));
@@ -276,7 +276,7 @@ fn lens_morph_and_popover_morph_boundary_and_midpoint_invariants() {
     assert!((mid.rect.y - 46.0).abs() < 1e-5);
     assert!((mid.rect.w - 132.0).abs() < 1e-5);
     assert!((mid.rect.h - 172.0).abs() < 1e-5);
-    assert!((mid.corner_radius - 24.0).abs() < 1e-6);
+    assert!((mid.corner_radius - 28.0).abs() < 1e-6);
     assert!((mid.min_dimension - 132.0).abs() < 1e-5);
     assert!(mid.trigger_glyph_opacity.abs() < 1e-6);
     assert!((mid.content_opacity - 0.5).abs() < 1e-6);
@@ -284,7 +284,7 @@ fn lens_morph_and_popover_morph_boundary_and_midpoint_invariants() {
 
     let end = PopoverMorph::sample(1.0, origin_rect, 22.0, target_rect, POPOVER_TARGET_RADIUS);
     assert_eq!(end.rect, target_rect);
-    assert!((end.corner_radius - 26.0).abs() < 1e-6);
+    assert!((end.corner_radius - 34.0).abs() < 1e-6);
     assert!((end.min_dimension - 220.0).abs() < 1e-6);
     assert!(end.trigger_glyph_opacity.abs() < 1e-6);
     assert!((end.content_opacity - 1.0).abs() < 1e-6);

@@ -15,7 +15,7 @@ use waterui_graphics::WorkingColor;
 use super::palette::{Palette, alpha, over, working};
 
 /// Opaque menu and popup corner radius, pt.
-pub const MENU_CORNER_RADIUS: f32 = 14.0;
+pub const MENU_CORNER_RADIUS: f32 = 34.0;
 /// Hairline thickness, pt.
 pub const HAIRLINE: f32 = 0.5;
 /// Elevation shadow blur of opaque popups, pt.
@@ -73,10 +73,14 @@ pub fn picker_indicator(palette: &Palette, draw: &mut Recorder, bounds: Rect) {
     picker_indicator_with(draw, bounds, Paint::from(working(palette.muted_foreground)));
 }
 
-/// The selected row of a popup: a soft accent container around the row.
+/// The selected row of a popup: an inset capsule container around the row.
 pub fn selected_row(palette: &Palette, draw: &mut Recorder, row: Rect) {
+    let inset = Rect::new(row.x0 + 8.0, row.y0 + 2.0, row.x1 - 8.0, row.y1 - 2.0);
+    if inset.width() <= 0.0 || inset.height() <= 0.0 {
+        return;
+    }
     draw.fill(
-        rounded(row.inset(-4.0), uniform(8.0)),
+        rounded(inset, capsule(inset)),
         working(alpha(palette.accent, 0.14)),
     );
 }

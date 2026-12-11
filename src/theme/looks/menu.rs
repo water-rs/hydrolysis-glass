@@ -19,7 +19,7 @@ use super::super::Glass;
 use super::super::chrome::{
     self, HAIRLINE, MENU_CORNER_RADIUS, POPUP_SHADOW_ALPHA, POPUP_SHADOW_BLUR, POPUP_SHADOW_OFFSET,
 };
-use super::super::materials;
+use super::super::materials::{self, CONTINUOUS_SMOOTHING};
 use super::super::palette::working;
 use super::super::surfaces;
 use super::spring_animation;
@@ -57,7 +57,7 @@ pub(in super::super) fn look(glass: &Glass, _spec: MenuSpec, _env: &Environment)
     let (palette, translucency) = (glass.palette, glass.translucency);
     let appearance = palette.appearance;
     let panel = Surface::new(
-        CornerShape::radius(MENU_CORNER_RADIUS),
+        CornerShape::radius(MENU_CORNER_RADIUS).smoothing(CONTINUOUS_SMOOTHING),
         working(palette.surface),
     )
     .border(Border::new(HAIRLINE, working(palette.border)))
@@ -97,6 +97,11 @@ pub(in super::super) fn look(glass: &Glass, _spec: MenuSpec, _env: &Environment)
     .selected_row(Custom::<(), _>::new((), move |recorder, frame, ()| {
         chrome::selected_row(&palette, recorder, frame);
     }))
+    .row_highlight(
+        CornerShape::full().smoothing(CONTINUOUS_SMOOTHING),
+        8.0,
+        2.0,
+    )
     .presentation_motion(presentation_motion)
     .presentation_panel(move |recorder, sample| {
         let rect = surfaces::rect(sample.surface);
