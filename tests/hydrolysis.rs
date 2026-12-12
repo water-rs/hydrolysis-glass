@@ -2074,6 +2074,87 @@ fn a_drag_from_the_knob_moves_the_value() {
     );
 }
 
+/// Dragging a slider alongside a reactive sibling flushes the slider mid-drag
+/// (setting `DRAGGED` on its live chrome); releasing must clear the held lens
+/// and return the knob to its resting opaque fill (water-rs/waterui#5896).
+#[test]
+fn a_slider_drag_with_reactive_sibling_returns_knob_to_rest_after_release() {
+    use waterui::ViewExt as _;
+    use waterui::layout::{UnitPoint, scroll, stack::vstack};
+
+    let build = |bound: &Binding<f64>| {
+        let shown = bound.clone();
+        move || {
+            let readout = shown.clone();
+            let form = scroll(
+                vstack((
+                    slider("Volume", &shown).hide_label(),
+                    waterui::text!("Volume: {v:.2}", v = readout),
+                ))
+                .spacing(8.0),
+            )
+            .size(300.0, 80.0)
+            .position(51.0, 400.0)
+            .anchor(UnitPoint::TOP_LEADING);
+            absolute((backdrop_view(Backdrop::White), form))
+        }
+    };
+
+    let value = Binding::container(0.5f64);
+    let mut app = GlassApp::mount(build(&value), theme(Appearance::Light));
+    app.settle();
+
+    // Drag the knob from x = 201 (0.5) right by 52.6 pt (~0.7) while the
+    // sibling text readout updates and triggers mid-drag flushes.
+    app.touch_down(201.0, 415.5);
+    app.advance(Duration::from_millis(80));
+    app.touch_move(253.6, 415.5);
+    app.advance(Duration::from_millis(400));
+    let held = app.capture_now();
+    held.save("slider_drag_sibling_held");
+    let after_drag = value.snapshot();
+    assert!(
+        (after_drag - 0.7).abs() < 0.02,
+        "expected drag to move value near 0.7, got {after_drag}"
+    );
+
+    app.touch_up(253.6, 415.5);
+    app.settle();
+    let released = app.capture_now();
+    released.save("slider_drag_sibling_released");
+
+    let reference_value = Binding::container(after_drag);
+    let mut reference = GlassApp::mount(build(&reference_value), theme(Appearance::Light));
+    reference.settle();
+    let rest = reference.capture_now();
+    rest.save("slider_drag_sibling_rest");
+
+    let crop_slider = |img: &common::Image| {
+        let (x0, y0, w, h) = (105_u32, 1155_u32, 996_u32, 180_u32);
+        let mut out = common::Image::new(w, h);
+        for y in 0..h {
+            for x in 0..w {
+                let src = ((y0 + y) * img.width + (x0 + x)) as usize;
+                out.pixels[(y * w + x) as usize] = img.pixels[src];
+            }
+        }
+        out
+    };
+    let held_slider = crop_slider(&held);
+    let released_slider = crop_slider(&released);
+    let rest_slider = crop_slider(&rest);
+    let held_vs_rest = max_channel_diff(&held_slider, &rest_slider);
+    assert!(
+        held_vs_rest > 0.1,
+        "held slider knob must differ visually from rest (diff={held_vs_rest})"
+    );
+    assert_agrees(
+        "slider knob returned to rest after drag with reactive sibling",
+        &released_slider,
+        &rest_slider,
+    );
+}
+
 /// Each appearance with the backdrop it is reviewed over: the dark theme
 /// over black, the light theme over white.
 const APPEARANCES: [(Appearance, Backdrop, &str); 2] = [
