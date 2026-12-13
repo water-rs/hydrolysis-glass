@@ -11,8 +11,8 @@ use cherenkov_record::{
     BlendSpace, Draw as _, Group, Live, MaterialEffect, Paint, Shadow, ShapeData, WorkingColor,
 };
 use hydrolysis_style::theme::{
-    Custom, DragMapping, Driven, DrivenSet, HitRegion, Inputs, Knob, Motion, SliderLayout,
-    SliderLook, SliderSpec, Transition, ValueIndicator, ValueMotion,
+    Custom, DragMapping, Driven, DrivenSet, HitRegion, Inputs, Knob, Motion, SliderDrag,
+    SliderLayout, SliderLook, SliderSpec, Transition, ValueIndicator, ValueMotion,
 };
 use waterui_animation::animation::Animation;
 use waterui_controls::theme::Tint;
@@ -82,9 +82,14 @@ pub(in super::super) fn look(glass: &Glass, spec: &SliderSpec, env: &Environment
         size: Size::new(f64::from(KNOB_WIDTH), f64::from(KNOB_HEIGHT)),
         hit,
     };
-    // A touch drags only from the knob and moves the value by its offset
-    // from where it began (§8.3, Touch).
-    let drag = DragMapping::Relative { knob_only: true };
+    // Touch drags only from the knob and moves the value by its offset from
+    // where it began; mouse and pen click anywhere on the track to seek
+    // directly while grabbing the knob itself stays relative (§8.3, Touch).
+    let drag = SliderDrag {
+        touch: DragMapping::Relative { knob_only: true },
+        mouse: DragMapping::SeekOnTrack,
+        pen: DragMapping::SeekOnTrack,
+    };
     // A disabled slider is the enabled one composited at opacity 0.5 in
     // encoded space (§8.3, States).
     let mut look = SliderLook::new(layout, knob, drag, motion())

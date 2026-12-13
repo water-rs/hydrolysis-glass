@@ -126,9 +126,7 @@ waterui-icon = { git = "https://github.com/water-rs/waterui", branch = "main" }
 waterui-internal = { git = "https://github.com/water-rs/waterui", branch = "main" }
 waterui-media = { git = "https://github.com/water-rs/waterui", branch = "main" }
 hydrolysis = { git = "https://github.com/water-rs/waterui", branch = "main" }
-
-waterui-image = { git = "https://github.com/water-rs/image", branch = "main" }
-waterui-svg = { git = "https://github.com/water-rs/svg", branch = "main" }
+hydrolysis-style = { git = "https://github.com/water-rs/waterui", branch = "main" }
 
 # Redirect published Layer 1 crates pulled transitively through `waterui` /
 # `hydrolysis` dev-dependencies to crates.io so the workspace resolves a single
@@ -145,7 +143,6 @@ cocoa-ui = "0.1.0"
 filtrate = "0.3.0"
 filtrate-core = "0.3.0"
 filtrate-derive = "0.2.0"
-hydrolysis-style = "0.6.0"
 waterui-accessibility = "0.6.0"
 waterui-animation = "0.6.0"
 waterui-apple-menu = "0.6.0"

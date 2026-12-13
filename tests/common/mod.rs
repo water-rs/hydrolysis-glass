@@ -575,6 +575,38 @@ impl GlassApp {
         });
     }
 
+    /// Presses the primary mouse button at `(x, y)` pt.
+    pub fn mouse_down(&mut self, x: f32, y: f32) {
+        self.runtime.push_input_event(InputEvent::PointerDown {
+            id: 2,
+            kind: PointerKind::Mouse,
+            x,
+            y,
+            button: PointerButton::Primary,
+        });
+    }
+
+    /// Moves the mouse cursor to `(x, y)` pt.
+    pub fn mouse_move(&mut self, x: f32, y: f32) {
+        self.runtime.push_input_event(InputEvent::PointerMove {
+            id: 2,
+            kind: PointerKind::Mouse,
+            x,
+            y,
+        });
+    }
+
+    /// Releases the primary mouse button at `(x, y)` pt.
+    pub fn mouse_up(&mut self, x: f32, y: f32) {
+        self.runtime.push_input_event(InputEvent::PointerUp {
+            id: 2,
+            kind: PointerKind::Mouse,
+            x,
+            y,
+            button: PointerButton::Primary,
+        });
+    }
+
     /// Sends committed text input to the currently focused text target.
     pub fn text_input(&mut self, text: &str) {
         self.runtime.push_input_event(InputEvent::TextInput {

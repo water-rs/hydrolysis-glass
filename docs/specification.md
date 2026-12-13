@@ -1547,7 +1547,13 @@ is dragged, which is the part of the slider that shows the material.
   release or cancellation drives it toward 0 by a spring of
   ω0 = 15.8 rad/s and ζ = 0.385 [chosen: the button's press and release
   springs, §8.1, so that the controls respond alike]. A touch elsewhere on
-  the track does nothing.
+  the track does nothing so enclosing scroll views scroll undisturbed.
+- **Mouse and pen.** A mouse or pen press on the track outside the
+  `37 × 24` pt resting knob jumps the value immediately to the pointer's
+  position along the knob travel and tracks the pointer directly while
+  dragged; a press inside the `37 × 24` pt knob does not jump and drags
+  relatively from the press offset, driving the same press lens and elastic
+  overscroll [chosen].
 - **Lens.** While pressed, the knob scales about its centre by
   `1 + 0.60·p`, to `59.2 × 38.4` pt held, and becomes a clear-family glass lens
   (§5.2) with tightened peripheral bevel (`primary_shift = -11.0` pt,
