@@ -69,7 +69,7 @@ bytemuck = { version = "1", default-features = false, features = ["derive"] }
 # (`MaterialRegistry`, `Recorder::backdrop_material`, `MaterialEffect`,
 # `CaptureClass`) — the render-target-neutral layer, never the engine.
 cherenkov-record = { version = "0.1.0", default-features = false }
-hydrolysis-style = { version = ">=0.6.0, <0.8.0", default-features = false }
+hydrolysis-style = { version = "0.7.0", default-features = false }
 nami = { version = "0.14", default-features = false }
 waterui-animation = { version = "0.6.0", default-features = false }
 waterui-controls = { version = "0.6.0", default-features = false }
@@ -95,7 +95,7 @@ hydrolysis-glass = { path = ".", features = ["verification"] }
 hydrolysis = { git = "https://github.com/water-rs/waterui", branch = "main", features = ["testing"] }
 pollster = "1.0"
 tracing = "0.1"
-waterui = { git = "https://github.com/water-rs/waterui", branch = "main", default-features = false, features = ["dialog", "navigation", "picker", "secure-field", "std"] }
+waterui = { version = "0.6.0", default-features = false, features = ["dialog", "navigation", "picker", "secure-field", "std"] }
 # Writes the verification renders as PNG so a failing property can be looked at.
 image = { version = "0.25.10", default-features = false, features = ["png"] }
 
@@ -116,21 +116,17 @@ cargo = { level = "warn", priority = -1 }
 undocumented_unsafe_blocks = "warn"
 multiple_crate_versions = "allow"
 
-# Dev-dependency and gallery crates not yet published on crates.io at 0.6.0.
+# Dev-dependency and preview-harness crates on framework `main`:
+# - `hydrolysis` is not yet published on crates.io at 0.7.0
+# - `waterui` stays on the git workspace checkout so `water preview --all --path gallery`
+#   finds the framework workspace root via `cargo metadata`.
 [patch.crates-io]
-waterui = { git = "https://github.com/water-rs/waterui", branch = "main" }
-waterui-assets = { git = "https://github.com/water-rs/waterui", branch = "main" }
-waterui-backend-core = { git = "https://github.com/water-rs/waterui", branch = "main" }
-waterui-catalog = { git = "https://github.com/water-rs/waterui", branch = "main" }
-waterui-icon = { git = "https://github.com/water-rs/waterui", branch = "main" }
-waterui-internal = { git = "https://github.com/water-rs/waterui", branch = "main" }
-waterui-media = { git = "https://github.com/water-rs/waterui", branch = "main" }
 hydrolysis = { git = "https://github.com/water-rs/waterui", branch = "main" }
-hydrolysis-style = { git = "https://github.com/water-rs/waterui", branch = "main" }
+waterui = { git = "https://github.com/water-rs/waterui", branch = "main" }
 
-# Redirect published Layer 1 crates pulled transitively through `waterui` /
-# `hydrolysis` dev-dependencies to crates.io so the workspace resolves a single
-# copy of each crate against crates.io 0.6.0.
+# Redirect published crates pulled transitively through git `hydrolysis` /
+# `waterui` / `waterui-catalog` to crates.io so the workspace resolves a single
+# copy of each crate against published versions.
 [patch."https://github.com/water-rs/waterui"]
 apple-availability = "0.6.0"
 cherenkov = "0.1.0"
@@ -143,13 +139,17 @@ cocoa-ui = "0.1.0"
 filtrate = "0.3.0"
 filtrate-core = "0.3.0"
 filtrate-derive = "0.2.0"
+hydrolysis-style = "0.7.0"
 waterui-accessibility = "0.6.0"
 waterui-animation = "0.6.0"
 waterui-apple-menu = "0.6.0"
+waterui-assets = "0.6.0"
 waterui-assets-core = "0.6.0"
 waterui-assets-macros = "0.6.0"
 waterui-assets-planner = "0.6.0"
+waterui-backend-core = "0.6.0"
 waterui-capture = "0.6.0"
+waterui-catalog = "0.6.0"
 waterui-color = "0.6.0"
 waterui-contract = "0.6.0"
 waterui-controls = "0.6.0"
@@ -158,12 +158,15 @@ waterui-easing = "0.6.0"
 waterui-form = "0.6.0"
 waterui-frame-rate = "0.6.0"
 waterui-graphics = "0.6.0"
+waterui-icon = "0.6.0"
 waterui-interaction = "0.6.0"
+waterui-internal = "0.6.0"
 waterui-layout = "0.6.0"
 waterui-locale = "0.6.0"
 waterui-locale-parser = "0.6.0"
 waterui-macros = "0.6.0"
 waterui-map = "0.6.0"
+waterui-media = "0.6.0"
 waterui-meta = "0.6.0"
 waterui-navigation = "0.6.0"
 waterui-resources = "0.6.0"

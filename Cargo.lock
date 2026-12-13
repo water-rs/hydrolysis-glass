@@ -1814,8 +1814,8 @@ checksum = "7f24254aa9a54b5c858eaee2f5bccdb46aaf0e486a595ed5fd8f86ba55232a70"
 
 [[package]]
 name = "hydrolysis"
-version = "0.3.1"
-source = "git+https://github.com/water-rs/waterui?branch=main#92a2928014b25a943addf6889bd6be11ff495ad2"
+version = "0.6.0"
+source = "git+https://github.com/water-rs/waterui?branch=main#ccce72871f931f73d9da60d456b67b746dfc1f2f"
 dependencies = [
  "android_logger",
  "async-task",
@@ -1936,8 +1936,9 @@ dependencies = [
 
 [[package]]
 name = "hydrolysis-style"
-version = "0.6.0"
-source = "git+https://github.com/water-rs/waterui?branch=main#92a2928014b25a943addf6889bd6be11ff495ad2"
+version = "0.7.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "ed2cb2d5703fddb29cbbee7dd40b58e2f0be0de6cad440cd76617d35c69356f9"
 dependencies = [
  "cherenkov-record",
  "kurbo",
@@ -5849,8 +5850,8 @@ dependencies = [
 
 [[package]]
 name = "waterui"
-version = "0.5.2"
-source = "git+https://github.com/water-rs/waterui?branch=main#92a2928014b25a943addf6889bd6be11ff495ad2"
+version = "0.6.0"
+source = "git+https://github.com/water-rs/waterui?branch=main#ccce72871f931f73d9da60d456b67b746dfc1f2f"
 dependencies = [
  "waterui-internal",
 ]
@@ -5896,8 +5897,9 @@ dependencies = [
 
 [[package]]
 name = "waterui-assets"
-version = "0.5.1"
-source = "git+https://github.com/water-rs/waterui?branch=main#92a2928014b25a943addf6889bd6be11ff495ad2"
+version = "0.6.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "1cdb557e66c5ef7ea7c46dd68039ad58738fc58f7cde17f6e41ebc5b888743ad"
 dependencies = [
  "blocking",
  "memmap2",
@@ -5951,8 +5953,9 @@ dependencies = [
 
 [[package]]
 name = "waterui-backend-core"
-version = "0.5.2"
-source = "git+https://github.com/water-rs/waterui?branch=main#92a2928014b25a943addf6889bd6be11ff495ad2"
+version = "0.6.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "dfde5eac85a8cba95143c3bc47558eb3f7364cdb062ccd78e5cdfa8d80c8d8ec"
 dependencies = [
  "executor-core",
  "keyboard-types",
@@ -6001,8 +6004,9 @@ dependencies = [
 
 [[package]]
 name = "waterui-catalog"
-version = "0.5.1"
-source = "git+https://github.com/water-rs/waterui?branch=main#92a2928014b25a943addf6889bd6be11ff495ad2"
+version = "0.6.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "75b951432f0351d769de55dc57a53cd7feed2a477c51426010f9b4d679858efc"
 dependencies = [
  "waterui",
 ]
@@ -6154,8 +6158,9 @@ dependencies = [
 
 [[package]]
 name = "waterui-icon"
-version = "0.5.1"
-source = "git+https://github.com/water-rs/waterui?branch=main#92a2928014b25a943addf6889bd6be11ff495ad2"
+version = "0.6.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "9c30fae7c02575ffc8855a86464544e880e78d45c8c40b0c25196eded8c196db"
 dependencies = [
  "waterui-accessibility",
  "waterui-core",
@@ -6203,7 +6208,8 @@ dependencies = [
 [[package]]
 name = "waterui-internal"
 version = "0.6.0"
-source = "git+https://github.com/water-rs/waterui?branch=main#92a2928014b25a943addf6889bd6be11ff495ad2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "00ae29abe8504585757219e5a5f819927ac1c12c0a98b885af7962af73b77591"
 dependencies = [
  "nami",
  "suiteki",
@@ -6319,8 +6325,9 @@ dependencies = [
 
 [[package]]
 name = "waterui-media"
-version = "0.5.1"
-source = "git+https://github.com/water-rs/waterui?branch=main#92a2928014b25a943addf6889bd6be11ff495ad2"
+version = "0.6.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "50c4a6238cf678e0489bb4e95a6110b71bfd2316b8b71155b70d35e72db515b0"
 dependencies = [
  "blocking",
  "executor-core",
