@@ -2074,6 +2074,67 @@ fn a_drag_from_the_knob_moves_the_value() {
     );
 }
 
+/// With a mouse, clicking anywhere on the track outside the 37 × 24 pt knob
+/// jumps directly to that position and drags continuously, while pressing
+/// inside the knob drags relatively without jumping (§8.3).
+#[test]
+fn a_mouse_click_on_the_track_seeks_and_knob_grab_stays_relative() {
+    let value = Binding::container(0.5f64);
+    let shown = value.clone();
+    let mut app = GlassApp::mount(
+        move || absolute((backdrop_view(Backdrop::Split), slider_at(&shown, 400.0))),
+        theme(Appearance::Dark),
+    );
+    app.settle();
+
+    // Slider lies at x = 51..=351; the knob centre travels 69.5..=332.5 (263 pt).
+    let track_x = |norm: f32| norm.mul_add(263.0, 69.5);
+
+    // 1. Clicking the track at 0.2 jumps immediately there, and dragging moves
+    //    directly to 0.8.
+    app.mouse_down(track_x(0.2), 415.5);
+    app.advance(Duration::from_millis(32));
+    assert!(
+        (value.snapshot() - 0.2).abs() < 1e-2,
+        "a mouse click on the track at 0.2 moved the value to {}",
+        value.snapshot()
+    );
+    app.mouse_move(track_x(0.8), 415.5);
+    app.advance(Duration::from_millis(32));
+    assert!(
+        (value.snapshot() - 0.8).abs() < 1e-2,
+        "dragging after a track click moved the value to {}",
+        value.snapshot()
+    );
+    app.mouse_up(track_x(0.8), 415.5);
+    app.settle();
+    let settled_at_08 = value.snapshot();
+    assert!(
+        (settled_at_08 - 0.8).abs() < 1e-2,
+        "releasing keeps the dragged value, got {settled_at_08}"
+    );
+
+    // 2. Pressing inside the 37 pt knob near its left edge (-14 pt from centre)
+    //    does not jump; dragging left by 52.6 pt (0.2 of travel) moves to ~0.6.
+    let grab_x = track_x(0.8) - 14.0;
+    app.mouse_down(grab_x, 415.5);
+    app.advance(Duration::from_millis(32));
+    assert!(
+        (value.snapshot() - settled_at_08).abs() < 1e-6,
+        "pressing on the knob edge must not jump, got {} vs {settled_at_08}",
+        value.snapshot()
+    );
+    app.mouse_move(grab_x - 52.6, 415.5);
+    app.advance(Duration::from_millis(32));
+    assert!(
+        (value.snapshot() - 0.6).abs() < 1e-2,
+        "dragging 52.6 pt left from knob edge moved the value to {}",
+        value.snapshot()
+    );
+    app.mouse_up(grab_x - 52.6, 415.5);
+    app.settle();
+}
+
 /// Dragging a slider alongside a reactive sibling flushes the slider mid-drag
 /// (setting `DRAGGED` on its live chrome); releasing must clear the held lens
 /// and return the knob to its resting opaque fill (water-rs/waterui#5896).
