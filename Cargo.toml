@@ -116,13 +116,17 @@ cargo = { level = "warn", priority = -1 }
 undocumented_unsafe_blocks = "warn"
 multiple_crate_versions = "allow"
 
-# Dev-dependency crate not yet published on crates.io at 0.7.0.
+# Dev-dependency and preview-harness crates on framework `main`:
+# - `hydrolysis` is not yet published on crates.io at 0.7.0
+# - `waterui` stays on the git workspace checkout so `water preview --all --path gallery`
+#   finds the framework workspace root via `cargo metadata`.
 [patch.crates-io]
 hydrolysis = { git = "https://github.com/water-rs/waterui", branch = "main" }
+waterui = { git = "https://github.com/water-rs/waterui", branch = "main" }
 
 # Redirect published crates pulled transitively through git `hydrolysis` /
-# `waterui-catalog` to crates.io so the workspace resolves a single copy of
-# each crate against published versions.
+# `waterui` / `waterui-catalog` to crates.io so the workspace resolves a single
+# copy of each crate against published versions.
 [patch."https://github.com/water-rs/waterui"]
 apple-availability = "0.6.0"
 cherenkov = "0.1.0"
@@ -136,7 +140,6 @@ filtrate = "0.3.0"
 filtrate-core = "0.3.0"
 filtrate-derive = "0.2.0"
 hydrolysis-style = "0.7.0"
-waterui = "0.6.0"
 waterui-accessibility = "0.6.0"
 waterui-animation = "0.6.0"
 waterui-apple-menu = "0.6.0"

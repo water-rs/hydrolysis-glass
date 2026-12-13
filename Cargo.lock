@@ -5851,8 +5851,7 @@ dependencies = [
 [[package]]
 name = "waterui"
 version = "0.6.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "cb01cea7ef240f9de91f5ff8b7aa9c256bf8d2be1c897cb7a4dba139a1adc960"
+source = "git+https://github.com/water-rs/waterui?branch=main#ccce72871f931f73d9da60d456b67b746dfc1f2f"
 dependencies = [
  "waterui-internal",
 ]
